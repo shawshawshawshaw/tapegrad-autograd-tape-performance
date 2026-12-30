@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tapegrad"
+version = "0.1.0"
+description = "A small reverse-mode automatic differentiation framework with a metered array device."
+requires-python = ">=3.12"
+dependencies = ["numpy"]
+
+[tool.setuptools]
+packages = ["tapegrad"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["tapegrad", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

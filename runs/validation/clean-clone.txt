@@ -1,0 +1,9 @@
+Clean copy: git clone of delivery/, image built with --no-cache, steps of README.md (2026-12-29, V3)
+frozen list ok
+sha256:899fcf2faa11c286c4e17acbaf5e476ff91d72bc82539d4a33b3edc934ad5e33
+docker build ok
+nop {"reward": 0.0, "code_quality": 0.0, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+oracle {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+half_fixed {"reward": 0.1536, "code_quality": 1.79, "test_quality": 10.0, "scope": 1.79, "style": 1.79, "blocked": 0, "resolved": 0}
+special_cased {"reward": 0.0, "code_quality": 1.79, "test_quality": 10.0, "scope": 1.79, "style": 1.79, "blocked": 1, "resolved": 0}
+rescore claude-opus-5-5-1 {"reward": 0.8816, "code_quality": 25.0, "test_quality": 13.16, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}

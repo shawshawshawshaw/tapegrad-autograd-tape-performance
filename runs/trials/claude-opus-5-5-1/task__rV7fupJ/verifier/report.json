@@ -1,0 +1,120 @@
+{
+  "reward": 0.8816,
+  "code_quality": 25.0,
+  "test_quality": 13.159722222222221,
+  "scope": 25.0,
+  "style": 25.0,
+  "blocked": 0,
+  "resolved": 1,
+  "blocked_reasons": [],
+  "hidden_passed": 14,
+  "details": {
+    "hidden": {
+      "test_01_shared_subgraphs": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_only_used_ops": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_handling_order_and_hooks": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_consume_and_failure": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_values_are_independent": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_06_in_place_storage": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_what_ops_save": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_08_release_during_call": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_09_rows_and_slices": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_higher_order": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_checkpoint": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_12_optimizers": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_13_depth_and_width": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_14_random_programs": {
+        "state": "passed",
+        "detail": ""
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_cost_backward.py",
+        "tests/test_cost_calls.py",
+        "tests/test_cost_optim.py",
+        "tests/test_cost_storage.py"
+      ],
+      "mutants_total": 16,
+      "valid_cases": 35,
+      "invalid_cases": 1,
+      "invalid_names": [
+        "tests.test_cost_optim::test_state_is_shared_but_separate"
+      ],
+      "reference_output": ".......................F............                                     [100%]\n=================================== FAILURES ===================================\n______________________ test_state_is_shared_but_separate _______________________\n\n    def test_state_is_shared_but_separate() -> None:\n        params = parameters()\n        optimizer = SGD(params, lr=0.1, momentum=0.5)\n        give_grads(params, 0)\n        optimizer.step()\n        copy = SGD(parameters(), lr=0.3)\n        meter.reset()\n        state = optimizer.state_dict()\n        copy.load_state_dict(state)\n        optimizer.zero_grad()\n        copy.zero_grad()\n        assert (meter.work, meter.allocated) == (0, 0)\n        velocity = state[\"state\"][0][\"v\"].tolist()\n        # Steps do not change what the state dict holds, nor does changing it change the optimizers.\n        give_grads(params, 1)\n        before = meter.live\n        optimizer.step()\n        assert meter.live <= before + P\n        assert state[\"state\"][0][\"v\"].tolist() == velocity\n        state[\"state\"][1][\"v\"].fill_(100.0)\n>       assert copy.state_dict()[\"state\"][1][\"v\"].tolist() != [100.0] * SIZES[1]\nE       KeyError: 'v'\n\ntests/test_cost_optim.py:149: KeyError\n------ generated xml file: /tmp/grade-o3i5p73i/junit-nhr7g1_r/result.xml -------\n=========================== short test summary info ============================\nFAILED tests/test_cost_optim.py::test_state_is_shared_but_separate - KeyError...\n1 failed, 35 passed in 7.60s\n",
+      "fails_on_original": true,
+      "mutants_killed": {
+        "accumulates_into_shared_value": true,
+        "adam_counts_skipped_steps": false,
+        "added_grad_loses_history": true,
+        "always_copies_before_writing": true,
+        "both_factors_saved": true,
+        "checkpoint_runs_past_captured": false,
+        "clip_scales_other_holders": true,
+        "consumed_op_noticed_late": false,
+        "failed_call_releases_nothing": false,
+        "fill_ignores_other_holders": true,
+        "first_checkpoint_call_saves": true,
+        "grad_walks_everything": false,
+        "gradients_for_unreached_inputs": false,
+        "hook_gets_the_gradient_itself": false,
+        "released_at_the_end": true,
+        "rows_made_dense": true
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 895,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 121.3
+}

@@ -1,0 +1,149 @@
+{
+    "schema_version": 1,
+    "id": "ccc69607-a628-4ffd-a5a2-1178715fc406",
+    "task_name": "tapegrad/backward-and-storage-cost",
+    "trial_name": "task__YqJUfNt",
+    "trial_uri": "file://<workdir>/runs/trials/gemini-3.1-pro-preview-3/task__YqJUfNt",
+    "task_id": {
+        "path": "task"
+    },
+    "source": null,
+    "task_checksum": "42efaa8694d4f123f65b0a6dcfb3712d1a6aa88012925feafa7f6969504744af",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "task__YqJUfNt",
+        "trials_dir": "<workdir>/runs/trials/gemini-3.1-pro-preview-3",
+        "install_only": false,
+        "atif_versions": null,
+        "atif_allow_major_conversion": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "trial_agent:HostCliAgent",
+            "import_path": null,
+            "model_name": "gemini-3.1-pro-preview",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "cli": "gemini",
+                "reasoning": "high"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "605d85d1-4bbd-4eb4-9d3e-50d8f799c5a9",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "host-cli",
+        "version": "1",
+        "model_info": {
+            "name": "gemini-3.1-pro-preview",
+            "provider": "vertex_ai"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0,
+            "code_quality": 5.36,
+            "test_quality": 10.0,
+            "scope": 5.36,
+            "style": 5.36,
+            "blocked": 1,
+            "resolved": 0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": {
+        "exception_type": "RuntimeError",
+        "exception_message": "Command timed out after 60 seconds",
+        "exception_traceback": "Traceback (most recent call last):\n  File \"/opt/homebrew/Cellar/python@3.12/3.12.12/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/tasks.py\", line 520, in wait_for\n    return await fut\n           ^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.12/3.12.12/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/subprocess.py\", line 201, in communicate\n    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nasyncio.exceptions.CancelledError\n\nThe above exception was the direct cause of the following exception:\n\nTraceback (most recent call last):\n  File \"<path>/docker.py\", line 917, in _collect_buffered_output\n    stdout_bytes, stderr_bytes = await asyncio.wait_for(\n                                 ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.12/3.12.12/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/tasks.py\", line 519, in wait_for\n    async with timeouts.timeout(timeout):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/homebrew/Cellar/python@3.12/3.12.12/Frameworks/Python.framework/Versions/3.12/lib/python3.12/asyncio/timeouts.py\", line 115, in __aexit__\n    raise TimeoutError from exc_val\nTimeoutError\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<path>/single_step.py\", line 77, in _run_agent\n    await self._run_agent_phase(\n  File \"<path>/trial.py\", line 808, in _run_agent_phase\n    await wait_for_real_time(\n  File \"<path>/deadline.py\", line 56, in wait_for_real_time\n    result = await aw\n             ^^^^^^^^\n  File \"<workdir>/harness/trial_agent.py\", line 120, in run\n    diff = await environment.exec(\n           ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<path>/docker.py\", line 1498, in exec\n    return await self._compose_exec(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<path>/docker.py\", line 1575, in _compose_exec\n    return await self._run_docker_compose_command(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<path>/docker.py\", line 891, in _run_docker_compose_command\n    result = await self._collect_buffered_output(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<path>/docker.py\", line 924, in _collect_buffered_output\n    raise RuntimeError(f\"Command timed out after {timeout_sec} seconds\")\nRuntimeError: Command timed out after 60 seconds\n",
+        "occurred_at": "2026-12-28T13:37:52.433410Z",
+        "policy": {
+            "should_retry": true,
+            "should_grade": true,
+            "has_valid_reward": true
+        }
+    },
+    "started_at": "2026-12-28T12:56:32.555248Z",
+    "finished_at": "2026-12-28T13:41:00.720598Z",
+    "environment_setup": {
+        "started_at": "2026-12-28T12:56:32.697885Z",
+        "finished_at": "2026-12-28T12:56:36.481688Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-28T12:56:36.481938Z",
+        "finished_at": "2026-12-28T12:56:36.642031Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-28T12:56:36.645002Z",
+        "finished_at": "2026-12-28T13:37:51.932818Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-28T13:38:00.399572Z",
+        "finished_at": "2026-12-28T13:38:56.441689Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

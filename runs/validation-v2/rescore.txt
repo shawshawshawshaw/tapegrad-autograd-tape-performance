@@ -1,0 +1,24 @@
+SAME claude-opus-5-5-1 {"reward": 0.8902, "code_quality": 23.21, "test_quality": 19.38, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+SAME claude-opus-5-5-2 {"reward": 0.925, "code_quality": 25.0, "test_quality": 17.5, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+SAME claude-opus-5-5-3 {"reward": 0.8621, "code_quality": 23.21, "test_quality": 16.56, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+
+# second and third regrading, 2026-12-28, machine under load from other work (load average 10.20 13.31 12.99)
+round 2 claude-opus-5-5-2 {"reward": 0.925, "code_quality": 25.0, "test_quality": 17.5, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+round 2 claude-opus-5-5-3 {"reward": 0.8621, "code_quality": 23.21, "test_quality": 16.56, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+round 2 gpt-5.6-sol-1 {"reward": 0.633, "code_quality": 21.43, "test_quality": 11.88, "scope": 8.57, "style": 21.43, "blocked": 0, "resolved": 0}
+round 3 claude-opus-5-5-2 {"reward": 0.925, "code_quality": 25.0, "test_quality": 17.5, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+round 3 claude-opus-5-5-3 {"reward": 0.8621, "code_quality": 23.21, "test_quality": 16.56, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+round 3 gpt-5.6-sol-1 {"reward": 0.633, "code_quality": 21.43, "test_quality": 11.88, "scope": 8.57, "style": 21.43, "blocked": 0, "resolved": 0}
+
+# claude-opus-5-5-1 again, same load: its own test tests/test_depth.py::test_calls_take_time_in_proportion_to_what_they_use
+# compares wall-clock times; when it fails on the reference it counts as an invalid case (test_quality only)
+claude-opus-5-5-1 {"reward": 0.8182, "code_quality": 23.21, "test_quality": 12.18, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}   (three times)
+claude-opus-5-5-1 {"reward": 0.8714, "code_quality": 23.21, "test_quality": 17.5, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}   (once)
+
+# Correction: the recorded 0.8902 of claude-opus-5-5-1 is too high. Without the wall-clock test its tests notice 8 of the 16 incomplete
+# fixes; failed_call_releases_nothing and gradients_for_unreached_inputs were counted only because that test failed there by chance.
+# Stable values: test_quality 10 + 15 * 8 / 16 = 17.5, reward 0.8714.
+# Three more gradings under load, 2026-12-28 16:15: 0.8808 (9 noticed), 0.8996 (11 noticed), 0.8182 (8 noticed, 1 invalid case).
+# The same 8 fixes are noticed every time; the others differ from run to run (adam_counts_skipped_steps; checkpoint_runs_past_captured,
+# consumed_op_noticed_late, failed_call_releases_nothing). Run alone in the container, the wall-clock test failed 0 of 8 times on the
+# reference and on three of the fixes. Hidden tests (13 of 14) and resolved = 0 were the same in every grading.

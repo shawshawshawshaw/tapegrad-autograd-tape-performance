@@ -1,0 +1,16 @@
+SAME claude-opus-5-5-1 {"reward": 0.8816, "code_quality": 25.0, "test_quality": 13.16, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+SAME claude-opus-5-5-2 {"reward": 0.925, "code_quality": 25.0, "test_quality": 17.5, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+SAME claude-opus-5-5-3 {"reward": 0.8808, "code_quality": 23.21, "test_quality": 18.44, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+SAME gpt-6.1-sol-1 {"reward": 0.9719, "code_quality": 25.0, "test_quality": 22.19, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+SAME gpt-6.1-sol-2 {"reward": 0.8366, "code_quality": 21.43, "test_quality": 19.38, "scope": 21.43, "style": 21.43, "blocked": 0, "resolved": 0}
+SAME gpt-6.1-sol-3 {"reward": 0.9906, "code_quality": 25.0, "test_quality": 24.06, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+SAME gemini-3.1-pro-preview-2 {"reward": 0.2071, "code_quality": 3.57, "test_quality": 10.0, "scope": 3.57, "style": 3.57, "blocked": 0, "resolved": 0}
+SAME claude-haiku-5-5-1 {"reward": 0.5526, "code_quality": 14.29, "test_quality": 12.4, "scope": 14.29, "style": 14.29, "blocked": 0, "resolved": 0}
+SAME claude-haiku-5-5-2 {"reward": 0.4597, "code_quality": 12.5, "test_quality": 8.47, "scope": 12.5, "style": 12.5, "blocked": 0, "resolved": 0}
+DIFFERENT claude-haiku-5-5-3 {"reward": 0.5058, "code_quality": 10.71, "test_quality": 18.44, "scope": 10.71, "style": 10.71, "blocked": 0, "resolved": 0}
+
+# claude-haiku-5-5-3: the recorded grading passed test_13_depth_and_width (7 of 14), four later gradings failed it (6 of 14, reward 0.5058).
+# Its gradient rule of concat adds up the lengths of all inputs once per input, which is quadratic: a call with n inputs takes
+# 47, 151, 504, 1807, 6830 ms for n = 1500, 3000, 6000, 12000, 24000 (reference: 24, 48, 125, 311, 792 ms). At the size of the test
+# the ratio is about 10 against a limit of 9, so one of its three attempts passes now and then. resolved = 0 in every grading.
+# test_13 repeated 8 times each: gpt-6.1-sol-1, gpt-6.1-sol-3, claude-opus-5-5-1, claude-opus-5-5-2: 32 of 32 passed; claude-haiku-5-5-3: 2 of 8.

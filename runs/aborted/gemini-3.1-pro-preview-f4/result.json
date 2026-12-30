@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "ac6f3fe9-e514-4697-af32-e928b646a3ae",
+    "started_at": "2026-12-29T03:21:28.144964",
+    "updated_at": "2026-12-29T04:01:04.408378",
+    "finished_at": "2026-12-29T04:01:04.408378",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gemini-3.1-pro-preview__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__ezH8TiN"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__ezH8TiN"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__ezH8TiN"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,30 @@
+{
+ "files": {
+  ".gitignore": "c0256e212d22ab4acaecdd0b3aebb31aa7d9e0956cb881e0a8c96d5f800d315e",
+  "LICENSE": "b54b0e6c1ca28f4aac1dcb1ed7d75566c5ffe8a479e611316f66c658afb88eec",
+  "README.md": "0af3a93abbb57f4121c2e148f7ed0e6ede21669d447ec18ff98fe2e198e907b1",
+  "pyproject.toml": "cf5c7a08df9b7e67a965d982b40feb82c56d3a192ea956c2c431fb0739fbc3e1",
+  "docs/CONTRACT.md": "78e0a584ac63adaf6052695b8bb0b38d6d1fbae83714869b0191bd8f97542efb",
+  "tapegrad/__init__.py": "899af66d24f31a0a127f8d3d9c198acca6bae8c9f9e7c28be15e91e5e1d724ce",
+  "tapegrad/__main__.py": "7577a6de8a427c5149dd74bf0a8246f2489891a03f4fa6c865630b3a083ab31f",
+  "tapegrad/checkpoint.py": "b4681cecd6684ec9eba8bd8285123f7b333941b2881c5e809468ae429d51e3c6",
+  "tapegrad/cli.py": "3d99588ab0501a20f600e436480d4aa9a4cb89c58c82b5b39fcc19c7fd03edb1",
+  "tapegrad/device.py": "ec14f859a5a75c3a71b00d66b92dd6e0a37db022985110666eeeb839f453e454",
+  "tapegrad/engine.py": "30914d38b39efb85f77e3a90eb384bee508e13d0651b39152c00a7446220d470",
+  "tapegrad/graph.py": "699caf6035c5ae8d59fdefc5f19be55ede00dc93e2eb6008ba45b3a73e6504c0",
+  "tapegrad/nn.py": "7baa6a52ed1abfde88e00c8587e2c50ca5bd5022efa62f979a20f1ed96e6f5c2",
+  "tapegrad/ops.py": "505d6a972024cb7392000596805d6a47254063a1584b4e70c884ee9a0a5491fc",
+  "tapegrad/optim.py": "51cd1198865b35dbf75bcf713ae937737c692b14afad524e4c7abca4e5ccd1f3",
+  "tapegrad/tensor.py": "fd74a9670fc742295d96e8efd55de08b017b76494429d6b977b03ec21dad252f",
+  "tests/test_autograd.py": "8238ac90489cc0a6b4088db053c81891d536f643964d041a6ba9c58bd7f089c8",
+  "tests/test_nn.py": "861f521fef672c770f3248a3c44a0d34b3b6b0750407b548521b4e02b400c19c",
+  "tests/test_ops.py": "c11b3a8313e0383a5206bfefe7778ddeba3570fc4185165099cebbcba94a6fad"
+ },
+ "hidden_literals": [
+  "case_diamond_values",
+  "case_doubling_paths",
+  "case_random_everything_a",
+  "run_on_model",
+  "features_of"
+ ]
+}

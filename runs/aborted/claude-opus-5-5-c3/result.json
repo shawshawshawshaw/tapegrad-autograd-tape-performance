@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "71763851-1544-42c3-8055-90165d12f395",
+    "started_at": "2026-12-28T12:17:00.244526",
+    "updated_at": "2026-12-28T12:18:24.910587",
+    "finished_at": "2026-12-28T12:18:24.910587",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-opus-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__eXjv76Q"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__eXjv76Q"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__eXjv76Q"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

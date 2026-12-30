@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "9b097893-2b76-4be0-aff6-0835df134032",
+    "started_at": "2026-12-28T07:42:55.584907",
+    "updated_at": "2026-12-28T07:44:26.557370",
+    "finished_at": "2026-12-28T07:44:26.557370",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-opus-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__PPrnt4L"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__PPrnt4L"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__PPrnt4L"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

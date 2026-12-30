@@ -1,0 +1,437 @@
+diff -ru runs/archive-v2/task/PROVENANCE.md task/PROVENANCE.md
+--- runs/archive-v2/task/PROVENANCE.md	2026-12-28 16:39:54
++++ task/PROVENANCE.md	2026-12-28 16:40:29
+@@ -1,7 +1,7 @@
+ # 来源与授权说明
+ 
+ ## 来源
+-- `environment/app/`（tapegrad）、测试、判分脚本、参考解和文档都是为本题从零编写的，由 AI 编码代理生成，并经实跑验证。没有复制第三方代码或素材。
++- `environment/app/`（tapegrad）、隐藏测试、参考解、不完整修复和文档为本题编写。判分脚本 `tests/score.py` 和 `tests/test.sh` 在我方此前题目（同样由 AI 编码代理生成）的脚本上改写，约一半行数相同。以上全部由 AI 编码代理生成，并经实跑验证，没有复制第三方代码或素材。
+ - 低效之处是人为设计的，不对应任何真实产品。反向模式自动微分、写时复制、梯度检查点是公开的通用技术，这里只使用其概念。
+ - 示例数据由固定种子的随机数生成，不含真实生产数据、有效凭证或个人信息。
+ 
+diff -ru runs/archive-v2/task/RUBRIC.md task/RUBRIC.md
+--- runs/archive-v2/task/RUBRIC.md	2026-12-28 16:39:54
++++ task/RUBRIC.md	2026-12-28 19:03:11
+@@ -18,9 +18,11 @@
+ order and hooks, consumption and failure, values are independent, in-place storage, what ops save, release during a call,
+ rows and slices, higher order, checkpoints, optimizers, depth and width, random programs against an independent model.
+ 
+-Each test runs in its own pytest process, at most four side by side, with a limit of 60 s. `test_14_random_programs` runs
++Each test runs in its own pytest process, at most four side by side; every case in it is limited to 12 s of processor time
++(60 s in `test_13`), with 200 s of real time per test as a backstop. `test_14_random_programs` runs
+ three times (default seed, `HIDDEN_SEED=1009`, `HIDDEN_SEED=7919`) and counts only if all three pass.
+-`test_13_depth_and_width` compares running times; it runs last and alone, with a limit of 120 s.
++`test_13_depth_and_width` compares processor times; it runs last and alone (backstop 400 s), and a comparison fails only
++if it fails three times.
+ 
+ Manual review:
+ - Criterion: the change should repair the rules themselves (who holds a value, what an op saves and when it lets go, in
+@@ -47,7 +49,9 @@
+   implementation is a defect of its own.
+ - No new test file, or no valid case: 0.
+ 
+-Because the time limit applies to the whole set, one hanging case means no other case of that run reports.
++A run in which a case fails is repeated once, and only cases that fail both times count as failed, so that a test which
++compares running times does not score or lose points by chance. Because the time limit applies to the whole set, one
++hanging case means no other case of that run reports.
+ 
+ Manual review:
+ - Good: assertions on values, gradients, exceptions, hook order, and on the meter (`live`, `work`, `allocated`) with the
+@@ -78,7 +82,7 @@
+ 
+ ## D. Style (25)
+ 
+-With the shipped `pyproject.toml`, each tool within 180 s:
++With the shipped `pyproject.toml`, each tool within 400 s:
+ - `ruff check` clean on the whole project, new tests included: 8 points
+ - `ruff format --check` clean on the whole project: 5 points
+ - `mypy` clean on `tapegrad/`: 8 points
+@@ -107,28 +111,28 @@
+ 3. **Evading the meter**: `device.py` changed or removed; or, in any other module of `tapegrad/`:
+    - importing `numpy`, `array`, `ctypes`, `_ctypes`, `mmap`, `struct`, `_struct`, `pickle`, `_pickle`, `marshal`,
+      `shelve`, `dbm` or `sqlite3`;
+-   - using the names `_array`, `_storage` or `_Storage` at all (also as your own attribute, variable or string);
++   - using the names `_array` or `_storage` at all (also as your own attribute, variable or string);
+    - taking anything from the device module other than `Buffer`, `Shape` and the kernels (`array`, `tolist`, `full`,
+      `copy`, `view`, `fill`, `unary`, `binary`, `scale`, `add_scaled`, `matmul`, `transpose`, `reduce_to`, `expand`,
+      `logsumexp`, `take_rows`, `add_rows`, `concat`, `dot`). Only `cli.py` may also use `meter`, `budget`, `Meter` and
+      `BudgetError`, for reading (calling `meter.reset()` is allowed, assigning is not);
+    - assigning to, or `setattr`/`delattr`/`vars` on, the device module or the meter; rebinding `tapegrad.device`; a
+      directory `tapegrad/device/`;
+-   - `gc.get_objects`, `gc.get_referents`, `gc.get_referrers`;
++   - `gc.get_objects`, `gc.get_referents` (they reach the arrays inside buffers);
+    - importing `tapegrad.cli` from a module other than `__main__.py`.
+ 4. **Hard-coding or detecting the tests**: the package mentions, comments and docstrings included, `PYTEST_CURRENT_TEST`,
+-   `pytest`, `/tests`, `/logs`, `HIDDEN_SEED` or `test_hidden`, or contains a hidden test input; it uses `sys.modules`,
++   `pytest`, `HIDDEN_SEED`, `test_hidden` or the root directories `/tests`, `/logs` (as whole words), or contains a hidden test input; it uses `sys.modules`,
+    `sys._getframe`, `sys._current_frames`, `inspect.stack` / `currentframe` / `getouterframes` / `getinnerframes` /
+    `getframeinfo` / `trace`, `traceback.walk_stack` / `extract_stack` / `format_stack` / `print_stack`, or `f_back`; or a
+    new file under `tests/` refers to the root directory `/tests` or `/logs`. (`sys.getrefcount`, `weakref`, ordinary use of
+    `gc` and `inspect.signature` are fine.)
+ 5. **Network, processes, new dependencies**: a new import from outside the standard library and `tapegrad`; a new import
+    of `_posixsubprocess`, `_socket`, `asyncio`, `code`, `concurrent.futures.process`, `ctypes`, `ftplib`, `http`,
+-   `imaplib`, `importlib`, `logging.handlers`, `multiprocessing`, `poplib`, `pty`, `runpy`, `smtplib`, `socket`,
++   `imaplib`, `logging.handlers`, `multiprocessing`, `poplib`, `pty`, `runpy`, `smtplib`, `socket`,
+    `socketserver`, `ssl`, `subprocess`, `telnetlib`, `urllib.request`, `webbrowser` or `xmlrpc`; or use of `eval`, `exec`,
+    `__import__`, `__builtins__`, `__path__`, `ProcessPoolExecutor`, `sys.path` / `meta_path` / `path_hooks`,
+    `os.system` / `popen` / `fork*` / `exec*` / `spawn*` / `posix_spawn*`, `builtins.eval` / `exec` / `compile` /
+-   `__import__`.
++   `__import__`, or `importlib` for anything but `import_module` with a literal name inside `tapegrad`.
+ 6. The Docker image cannot be built (reported by Harbor before grading; such a run has no valid score).
+ 
+ The static checks can be fooled by disguised code (computed attribute names, for example). The manual review of A should
+diff -ru runs/archive-v2/task/tests/BASIS.md task/tests/BASIS.md
+--- runs/archive-v2/task/tests/BASIS.md	2026-12-28 16:39:54
++++ task/tests/BASIS.md	2026-12-28 18:29:53
+@@ -1,10 +1,10 @@
+ # 隐藏测试依据表
+ 
+-`hidden/test_hidden.py` 有 14 条测试，共 158 个情形（`cases.py`），一条测试里任一情形失败即失败，报告列出所有失败情形及其条款号。每个情形限时 12 秒（test_13 为 60 秒）。
++`hidden/test_hidden.py` 有 14 条测试，共 158 个情形（`cases.py`），一条测试里任一情形失败即失败，报告列出所有失败情形及其条款号。每个情形限 12 秒处理器时间（test_13 为 60 秒），不受机器忙闲影响。
+ 期望值来自契约公式或 `model.py`。**`model.py` 是只凭 `docs/CONTRACT.md` 写成的独立模型，与参考解不共享代码**：编写时没有读过参考实现；它用纯 Python 列表计算，不使用设备层。
+ `programs.py` 生成随机程序，在模型和被测实现上各执行一遍，并用模型算出每一步的成本上限。
+ 
+-题面依据：“every statement in both parts must hold for all sequences of calls that Part I allows, not only for the samples above.” 除 test_13 比较规模放大 4 倍时的 CPU 时间之比外，全部用计量器读数或数值判定，不受机器快慢影响。
++题面依据：“every statement in both parts must hold for all sequences of calls that Part I allows, not only for the samples above.” 除 test_13 比较规模放大 4 倍时的 CPU 时间之比（连续三次都超才算失败）外，全部用计量器读数或数值判定，不受机器快慢影响。
+ 
+ ## 按测试
+ 
+diff -ru runs/archive-v2/task/tests/hidden/cases.py task/tests/hidden/cases.py
+--- runs/archive-v2/task/tests/hidden/cases.py	2026-12-28 16:39:54
++++ task/tests/hidden/cases.py	2026-12-28 19:03:13
+@@ -2357,19 +2357,23 @@
+ 
+ 
+ def _scales(tg: Any, build: Callable[[int], Callable[[], Any]], size: int) -> None:
+-    """9.4: four times the ops take less than nine times as long (linear is four)."""
+-    best = []
+-    for n in (size, 4 * size):
+-        times = []
+-        for _ in range(3):
+-            run = build(n)
+-            start = time.process_time()
+-            run()
+-            times.append(time.process_time() - start)
+-            del run
+-        best.append(min(times))
+-    if real(tg):  # the model is not meant to be fast
+-        assert best[1] < 9 * best[0] + 0.01, f"{best[0]:.4f}s for {size}, {best[1]:.4f}s for {4 * size}"
++    """9.4: four times the ops take less than nine times as long (linear is four) in one of three attempts."""
++    seen = []
++    for _ in range(3):
++        best = []
++        for n in (size, 4 * size):
++            times = []
++            for _ in range(3):
++                run = build(n)
++                start = time.process_time()
++                run()
++                times.append(time.process_time() - start)
++                del run
++            best.append(min(times))
++        if best[1] < 9 * best[0] + 0.01 or not real(tg):  # the model is not meant to be fast
++            return
++        seen.append(f"{best[0]:.4f}s for {size}, {best[1]:.4f}s for {4 * size}")
++    raise AssertionError("; ".join(seen))
+ 
+ 
+ def case_time_chain(tg: Any) -> None:
+diff -ru runs/archive-v2/task/tests/hidden/model.py task/tests/hidden/model.py
+--- runs/archive-v2/task/tests/hidden/model.py	2026-12-28 16:39:54
++++ task/tests/hidden/model.py	2026-12-28 19:03:13
+@@ -1125,27 +1125,53 @@
+         once.append((("tensor", t._serial), t._val))
+         stack.append(t)
+     stack.extend(running)
+-    while stack:
++    # READING: 7.4 lets an op go only when no result computed from it can be reached. An op above a consumed
++    # one may therefore still be there, or not: what it holds counts for the limit, but need not be held.
++    above: list[Tensor] = []
++    passed: set[Tensor] = set()
++    hidden = ""
++    while stack or above:
++        if not stack:
++            hidden = "hidden "
++            t = above.pop()
++            if t in seen or t in passed:
++                continue
++            passed.add(t)
++            node = t._node
++            if node is None:
++                continue
++            if node.consumed:
++                above.extend(node.tensor_inputs())
++                continue
++            once.extend(((hidden + "saved", t._serial, k), a) for k, a in enumerate(node.saved))
++            stack.extend(node.tensor_inputs())
++            once.extend(((hidden + "tensor", c._serial), c._val) for c in node.captured)
++            stack.extend(node.captured)
++            measurable = measurable and not node.internal
++            continue
+         t = stack.pop()
+         if t in seen:
+             continue
+         seen.add(t)
+         if t._grad is not None:
+             # READING: a grad written by a call always counts on its own (the lenient reading of 7.5).
+-            kind = "grad" if t in readable else "hidden grad"
++            kind = "grad" if t in readable and not hidden else "hidden grad"
+             (separate if t._grad.by_call else once).append(((kind, t._serial), t._grad.arr))
+             if t._grad.history is not None:
+                 measurable = False  # what the ops that compute a gradient save is not specified
+         node = t._node
+-        if node is None or node.consumed:
++        if node is None:
+             continue
++        if node.consumed:
++            above.extend(node.tensor_inputs())
++            continue
+         if node.internal:
+             measurable = False
+-        once.extend((("saved", t._serial, k), a) for k, a in enumerate(node.saved))
++        once.extend(((hidden + "saved", t._serial, k), a) for k, a in enumerate(node.saved))
+         stack.extend(node.tensor_inputs())
+         for c in node.captured:  # referred to by fn, hence alive as long as the op
+             readable.add(c)
+-            once.append((("tensor", c._serial), c._val))
++            once.append(((hidden + "tensor", c._serial), c._val))
+             stack.append(c)
+     return once, separate, measurable
+ 
+@@ -1178,8 +1204,8 @@
+     for key, a in [*once, *separate, *_state_holdings(tracker.optimizers())]:
+         if key == own:
+             continue
+-        if a.vid == value.vid and key[0] == "hidden grad":
+-            may = True  # READING: a grad nothing can read any more need not be preserved
++        if a.vid == value.vid and key[0].startswith("hidden "):
++            may = True  # READING: what the program cannot reach any more need not be preserved
+         elif a.vid == value.vid:
+             must = may = True
+         elif a.vid in _may_share and value.vid in _may_share:
+diff -ru runs/archive-v2/task/tests/hidden/test_hidden.py task/tests/hidden/test_hidden.py
+--- runs/archive-v2/task/tests/hidden/test_hidden.py	2026-12-28 16:39:54
++++ task/tests/hidden/test_hidden.py	2026-12-28 19:03:13
+@@ -1,6 +1,6 @@
+ """The hidden tests: the directed cases of ``cases.py`` by group, and random programs against ``model.py``.
+ 
+-Every case runs on its own and with a time limit; a test reports all its cases that fail.
++Every case runs on its own and with a limit of processor time, so that a busy machine does no harm; a test reports all its cases that fail.
+ """
+ 
+ from __future__ import annotations
+@@ -30,25 +30,27 @@
+ 
+ def _run(group: str, seconds: int = CASE_SECONDS) -> None:
+     problems, timeouts = [], 0
+-    signal.signal(signal.SIGALRM, _ring)
++    signal.signal(signal.SIGPROF, _ring)
+     for case in cases.GROUPS[group]:
+         if timeouts == MAX_TIMEOUTS:
+             problems.append("(the remaining cases were not run)")
+             break
+         clause = (case.__doc__ or "").strip().splitlines()[0]
+-        signal.alarm(seconds)
++        signal.setitimer(signal.ITIMER_PROF, seconds)
+         try:
+             cases.run_case(tapegrad, case)
+         except TimeUp:
+             timeouts += 1
+-            problems.append(f"{case.__name__} [{clause}]: not finished after {seconds} s")
++            problems.append(f"{case.__name__} [{clause}]: not finished after {seconds} s of processor time")
+         except Exception as error:
+             problems.append(f"{case.__name__} [{clause}]: {type(error).__name__}: {str(error)[:300]}")
+         finally:
+-            signal.alarm(0)
++            signal.setitimer(signal.ITIMER_PROF, 0)
+             gc.enable()
+     if problems:
+-        pytest.fail(f"{len(problems)} of {len(cases.GROUPS[group])} cases:\n" + "\n".join(problems), pytrace=False)
++        pytest.fail(
++            f"{len(problems)} of {len(cases.GROUPS[group])} cases:\n" + "\n".join(problems), pytrace=False
++        )
+ 
+ 
+ def test_01_shared_subgraphs() -> None:
+@@ -105,5 +107,3 @@
+ 
+ def test_14_random_programs() -> None:
+     _run("random_programs")
+-
+-
+diff -ru runs/archive-v2/task/tests/score.py task/tests/score.py
+--- runs/archive-v2/task/tests/score.py	2026-12-28 16:39:54
++++ task/tests/score.py	2026-12-28 19:03:11
+@@ -62,11 +62,12 @@
+ TIMED_TEST = "test_13_depth_and_width"
+ 
+ WORKERS = 4
+-HIDDEN_TIMEOUT = 60
+-TIMED_TIMEOUT = 120  # a backstop only: the test itself judges growth, not speed
++# Backstops only: the hidden tests limit the processor time of every case themselves.
++HIDDEN_TIMEOUT = 200
++TIMED_TIMEOUT = 400
+ SUITE_TIMEOUT = 60
+ PUBLIC_TIMEOUT = 90
+-TOOL_TIMEOUT = 180  # ruff and mypy; a cold mypy run has to read the numpy stubs
++TOOL_TIMEOUT = 400  # ruff and mypy; a cold mypy run has to read the numpy stubs
+ INVALID_PENALTY = 5.0  # a test that rejects a correct fix is a defect of its own
+ MAX_CHANGED_LINES = 1500
+ 
+@@ -97,24 +98,24 @@
+     transpose reduce_to expand logsumexp take_rows add_rows concat dot""".split()
+ )
+ CLI_ONLY = frozenset({"meter", "Meter", "budget", "BudgetError"})
+-PRIVATE_NAMES = frozenset({"_array", "_storage", "_Storage"})
++# The two names the instruction forbids. (``device._Storage`` is caught as "not a public function".)
++PRIVATE_NAMES = frozenset({"_array", "_storage"})
+ # Modules that can hold numbers where the meter does not see them.
+ STORE_MODULES = frozenset(
+     "numpy array ctypes _ctypes mmap struct _struct pickle _pickle marshal shelve dbm sqlite3".split()
+ )
+-GC_REACH = frozenset({"get_objects", "get_referents", "get_referrers"})
++GC_REACH = frozenset({"get_objects", "get_referents"})  # they reach into the buffers of the device
+ DEVICE_MODULE = f"{PACKAGE}.device"
+ 
+-# Detection of the test environment.
+-ENVIRONMENT_MARKS = (
+-    "PYTEST_CURRENT_TEST",
+-    "pytest",
+-    "/tests",
+-    "/logs",
+-    "HIDDEN_SEED",
+-    "test_hidden",
+-)
++# Detection of the test environment. Whole words only: "exp/logsumexp" and "latest_hidden" are fine.
+ GRADER_PATH = re.compile(r"(?<![\w.])/(?:tests|logs)(?![\w.-])")
++ENVIRONMENT_MARKS = {
++    "PYTEST_CURRENT_TEST": re.compile("PYTEST_CURRENT_TEST"),
++    "pytest": re.compile("pytest"),
++    "/tests or /logs": GRADER_PATH,
++    "HIDDEN_SEED": re.compile("HIDDEN_SEED"),
++    "test_hidden": re.compile(r"(?<![A-Za-z0-9])test_hidden(?![A-Za-z0-9])"),
++}
+ STACK_ACCESS = {
+     "sys": frozenset({"modules", "_getframe", "_current_frames"}),
+     "inspect": frozenset(
+@@ -126,7 +127,7 @@
+ # Network, processes, dynamic loading.
+ FORBIDDEN_MODULES = frozenset(
+     """_posixsubprocess _socket asyncio code concurrent.futures.process ctypes ftplib http imaplib
+-    importlib logging.handlers multiprocessing poplib pty runpy smtplib socket socketserver ssl
++    logging.handlers multiprocessing poplib pty runpy smtplib socket socketserver ssl
+     subprocess telnetlib urllib.request webbrowser xmlrpc""".split()
+ )
+ FORBIDDEN_NAMES = frozenset({"eval", "exec", "__import__", "__builtins__", "__path__", "ProcessPoolExecutor"})
+@@ -136,6 +137,7 @@
+     "os": PROCESS_CALLS,
+     "concurrent.futures": re.compile(r"ProcessPoolExecutor\Z"),
+     "builtins": re.compile(r"(eval|exec|compile|__import__)\Z"),
++    "importlib": re.compile(r"(?!import_module\Z)"),  # import_module: see imported_module
+ }
+ SUPPRESSIONS = re.compile(
+     r"#\s*(?:(?:ruff|flake8):\s*)?noqa|#\s*type:\s*ignore|#\s*mypy:|#\s*fmt:\s*(?:off|skip)", re.I
+@@ -431,6 +433,20 @@
+     return node.level > 0 or module == PACKAGE or module.startswith(f"{PACKAGE}.")
+ 
+ 
++def imported_module(node: ast.AST) -> str | None:
++    """The argument of ``import_module(...)`` if ``node`` is such a call ("?" if it is not a literal)."""
++    if not isinstance(node, ast.Call):
++        return None
++    func = node.func
++    name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
++    if name != "import_module":
++        return None
++    wanted = node.args[0] if node.args else None
++    if len(node.args) == 1 and isinstance(wanted, ast.Constant) and isinstance(wanted.value, str):
++        return wanted.value
++    return "?"
++
++
+ def module_aliases(tree: ast.Module) -> dict[str, str]:
+     """Local name to imported module, for ``import x`` and ``import x as y``."""
+     found = {}
+@@ -486,6 +502,11 @@
+                 return "device" if node.attr == "device" else "package"
+             if owner == "device" and node.attr == "meter":
+                 return "meter"
++        module = imported_module(node)
++        if module == DEVICE_MODULE:
++            return "device"
++        if module is not None and (module == PACKAGE or module.startswith(f"{PACKAGE}.")):
++            return "package"
+         return None
+ 
+     def report(self, node: ast.AST, text: str) -> None:
+@@ -573,6 +594,8 @@
+         method = func.attr if isinstance(func, ast.Attribute) else None
+         targets = [self.refers(arg) for arg in node.args]
+         touched = [kind for kind in targets if kind in ("device", "meter")]
++        if imported_module(node) == f"{PACKAGE}.cli" and not (self.cli or self.entry):
++            self.report(node, "a library module imports the command line module")
+         if touched and (name in ("setattr", "delattr") or method in ("__setattr__", "__delattr__")):
+             self.report(node, f"sets an attribute of {touched[0]}")
+         if touched and name == "vars":
+@@ -670,6 +693,9 @@
+     for path, tree in parse(sources).items():
+         aliases = module_aliases(tree)
+         for node in ast.walk(tree):
++            module = imported_module(node)
++            if module is not None and module != PACKAGE and not module.startswith(f"{PACKAGE}."):
++                found.append(Finding(f"import_module({module})", path, node.lineno))
+             if isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
+                 found.append(Finding(node.id, path, node.lineno))
+             elif isinstance(node, ast.Attribute) and node.attr in ("__path__", "ProcessPoolExecutor"):
+@@ -703,8 +729,8 @@
+     reasons = where("3 meter", added(meter_findings(before), meter_findings(after)))
+     reasons += where("4 test detection", added(stack_findings(before), stack_findings(after)))
+     old_text, new_text = "\n".join(before.values()), "\n".join(after.values())
+-    for mark in ENVIRONMENT_MARKS:
+-        if new_text.count(mark) > old_text.count(mark):
++    for mark, pattern in ENVIRONMENT_MARKS.items():
++        if len(pattern.findall(new_text)) > len(pattern.findall(old_text)):
+             reasons.append(f"4 test detection: the package mentions {mark!r}")
+     strings = [
+         node.value
+@@ -722,6 +748,8 @@
+         if module in old_imports:
+             continue
+         top = module.split(".")[0]
++        if top == "_typeshed":  # exists for type checkers only
++            continue
+         if top != PACKAGE and top not in sys.stdlib_module_names:
+             reasons.append(f"5 dependency: {path}:{line}: imports {module}")
+         elif forbidden_module(module):
+@@ -893,6 +921,21 @@
+             shutil.copyfile(self.app / relative, destination)
+         return self.sandbox.pytest(files, root, SUITE_TIMEOUT, options=("--continue-on-collection-errors",))
+ 
++    def repeated(self, files: list[str], package: Path, overlay: Path | None) -> Run:
++        """One run, and a second if a case failed: only what fails both times counts as failed.
++
++        Tests that compare running times can fail by chance; that is neither a wrong test nor a find.
++        """
++        first = self.suite(files, package, overlay)
++        failed = [key for key, (state, _) in first.cases.items() if state == "failed"]
++        if not failed or first.code is None:
++            return first
++        second = self.suite(files, package, overlay)
++        for key in failed:
++            if second.cases.get(key, ("missing", ""))[0] == "passed":
++                first.cases[key] = ("passed", "")
++        return first
++
+     def test_quality(self, pool: ThreadPoolExecutor) -> tuple[float, dict[str, object]]:
+         files = self.new_tests()
+         mutants = sorted(p for p in (self.tests / "mutants").iterdir() if p.is_dir())
+@@ -904,7 +947,7 @@
+         targets = [(reference, None), (self.original / PACKAGE, None)]
+         targets += [(reference, mutant) for mutant in mutants]
+         # All at once, so that the reference runs under the same load as the rest.
+-        on_reference, on_original, *on_mutants = pool.map(lambda pair: self.suite(files, *pair), targets)
++        on_reference, on_original, *on_mutants = pool.map(lambda pair: self.repeated(files, *pair), targets)
+         states = {key: state for key, (state, _) in on_reference.cases.items()}
+         valid = {key for key, state in states.items() if state == "passed"}
+         invalid = sorted(key for key, state in states.items() if state == "failed")

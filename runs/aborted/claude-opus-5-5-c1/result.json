@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "0edf199b-3a42-4106-9dc5-fa216567c73e",
+    "started_at": "2026-12-28T11:10:59.739440",
+    "updated_at": "2026-12-28T11:25:26.393494",
+    "finished_at": "2026-12-28T11:25:26.393494",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-opus-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__FRZfFH2"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__FRZfFH2"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__FRZfFH2"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,139 @@
+{
+    "schema_version": 1,
+    "id": "270c9fa5-d392-4022-a7ae-0137ba165811",
+    "task_name": "tapegrad/backward-and-storage-cost",
+    "trial_name": "task__jJRmEWZ",
+    "trial_uri": "file://<workdir>/runs/trials/claude-haiku-5-5-1/task__jJRmEWZ",
+    "task_id": {
+        "path": "task"
+    },
+    "source": null,
+    "task_checksum": "2bf3771e36fd6732ea6ed83be6fe0b585d025f07e0b6a1cfc5f1cad0af1df3fe",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "task__jJRmEWZ",
+        "trials_dir": "<workdir>/runs/trials/claude-haiku-5-5-1",
+        "install_only": false,
+        "atif_versions": null,
+        "atif_allow_major_conversion": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "trial_agent:HostCliAgent",
+            "import_path": null,
+            "model_name": "claude-haiku-5-5",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "cli": "claude",
+                "reasoning": "high"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "cb2c1f48-b774-46ff-8254-1fc71fb6da99",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "host-cli",
+        "version": "1",
+        "model_info": {
+            "name": "claude-haiku-5-5",
+            "provider": "anthropic"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.5526,
+            "code_quality": 14.29,
+            "test_quality": 12.4,
+            "scope": 14.29,
+            "style": 14.29,
+            "blocked": 0,
+            "resolved": 0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-29T17:27:08.771440Z",
+    "finished_at": "2026-12-29T18:07:56.662365Z",
+    "environment_setup": {
+        "started_at": "2026-12-29T17:27:08.827321Z",
+        "finished_at": "2026-12-29T17:27:10.904995Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-29T17:27:10.905081Z",
+        "finished_at": "2026-12-29T17:27:11.059796Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-29T17:27:11.059981Z",
+        "finished_at": "2026-12-29T18:05:06.981961Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-29T18:05:07.224111Z",
+        "finished_at": "2026-12-29T18:07:55.086243Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -1,0 +1,74 @@
+reward: 1.0
+code_quality: 25.0
+test_quality: 25.0
+scope: 25.0
+style: 25.0
+blocked: 0
+resolved: 1
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_shared_subgraphs
+  passed test_02_only_used_ops
+  passed test_03_handling_order_and_hooks
+  passed test_04_consume_and_failure
+  passed test_05_values_are_independent
+  passed test_06_in_place_storage
+  passed test_07_what_ops_save
+  passed test_08_release_during_call
+  passed test_09_rows_and_slices
+  passed test_10_higher_order
+  passed test_11_checkpoint
+  passed test_12_optimizers
+  passed test_13_depth_and_width
+  passed test_14_random_programs
+
+test_quality:
+{
+  "files": [
+    "tests/test_cost.py"
+  ],
+  "mutants_total": 16,
+  "valid_cases": 21,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "accumulates_into_shared_value": true,
+    "adam_counts_skipped_steps": true,
+    "added_grad_loses_history": true,
+    "always_copies_before_writing": true,
+    "both_factors_saved": true,
+    "checkpoint_runs_past_captured": true,
+    "clip_scales_other_holders": true,
+    "consumed_op_noticed_late": true,
+    "failed_call_releases_nothing": true,
+    "fill_ignores_other_holders": true,
+    "first_checkpoint_call_saves": true,
+    "grad_walks_everything": true,
+    "gradients_for_unreached_inputs": true,
+    "hook_gets_the_gradient_itself": true,
+    "released_at_the_end": true,
+    "rows_made_dense": true
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 819,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:

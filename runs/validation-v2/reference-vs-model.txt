@@ -1,0 +1,3 @@
+reference solution: 6000 programs, 0 fail
+reference solution: 7000 programs, 0 fail
+reference solution: 6000 programs, 0 fail

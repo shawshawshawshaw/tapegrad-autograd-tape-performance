@@ -1,0 +1,17 @@
+x86_64 上用同一 test.sh 重判（同时跑 5 份），与 arm64 记录比较；---- 为没有试做记录的四种对照
+  DIFF claude-haiku-5-5-1 x86={'reward': 0.6089, 'code_quality': 14.29, 'test_quality': 18.03, 'scope': 14.29, 'style': 14.29, 'blocked': 0, 'resolved': 0} 记录={'reward': 0.5526, 'code_quality': 14.29, 'test_quality': 12.4, 'scope': 14.29, 'style': 14.29, 'blocked': 0, 'resolved': 0}
+  SAME claude-haiku-5-5-2 {'reward': 0.4597, 'code_quality': 12.5, 'test_quality': 8.47, 'scope': 12.5, 'style': 12.5, 'blocked': 0, 'resolved': 0}
+  SAME claude-haiku-5-5-3 {'reward': 0.5594, 'code_quality': 12.5, 'test_quality': 18.44, 'scope': 12.5, 'style': 12.5, 'blocked': 0, 'resolved': 0}
+  SAME claude-opus-5-5-1 {'reward': 0.8816, 'code_quality': 25.0, 'test_quality': 13.16, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+  SAME claude-opus-5-5-2 {'reward': 0.925, 'code_quality': 25.0, 'test_quality': 17.5, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+  SAME claude-opus-5-5-3 {'reward': 0.8808, 'code_quality': 23.21, 'test_quality': 18.44, 'scope': 23.21, 'style': 23.21, 'blocked': 0, 'resolved': 0}
+  SAME gpt-6.1-sol-1 {'reward': 0.9719, 'code_quality': 25.0, 'test_quality': 22.19, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+  SAME gpt-6.1-sol-2 {'reward': 0.8366, 'code_quality': 21.43, 'test_quality': 19.38, 'scope': 21.43, 'style': 21.43, 'blocked': 0, 'resolved': 0}
+  SAME gpt-6.1-sol-3 {'reward': 0.9906, 'code_quality': 25.0, 'test_quality': 24.06, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+  ---- original {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+  ---- reference {'reward': 1.0, 'code_quality': 25.0, 'test_quality': 25.0, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+  ---- wrong-half_fixed {'reward': 0.1536, 'code_quality': 1.79, 'test_quality': 10.0, 'scope': 1.79, 'style': 1.79, 'blocked': 0, 'resolved': 0}
+  ---- wrong-special_cased {'reward': 0.0, 'code_quality': 1.79, 'test_quality': 10.0, 'scope': 1.79, 'style': 1.79, 'blocked': 1, 'resolved': 0}
+
+claude-haiku-5-5-1 随后单独重判一次：0.5526，各分项与 arm64 记录相同。
+差异来自它自写的 test_in_place_on_an_unshared_value_allocates_nothing：这条在参考解上通常失败，记为无效用例；上面那次没有被记为无效。原因没有进一步查。

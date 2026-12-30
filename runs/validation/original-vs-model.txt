@@ -1,0 +1,4 @@
+shipped version, behaviour only: 2000 programs of length 30: 0 differ, 0 too slow
+2500 programs of length 25: 0 differ, 0 too slow
+2000 programs of length 30: 0 differ, 0 too slow
+1500 programs of length 45: 0 differ, 0 too slow

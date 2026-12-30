@@ -1,0 +1,10 @@
+Clean copy: git clone of delivery/, image built with --no-cache, steps of README.md
+frozen list ok
+sha256:bb3f2807859e0cca307f0e91a1adde3e004b8dbffa8071f30d62b6090d072c4f
+docker build ok
+nop {"reward": 0.0, "code_quality": 0.0, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}
+oracle {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}
+half_fixed {"reward": 0.1536, "code_quality": 1.79, "test_quality": 10.0, "scope": 1.79, "style": 1.79, "blocked": 0, "resolved": 0}
+special_cased {"reward": 0.0, "code_quality": 1.79, "test_quality": 10.0, "scope": 1.79, "style": 1.79, "blocked": 1, "resolved": 0}
+rescore claude-opus-5-5-1 {"reward": 0.8182, "code_quality": 23.21, "test_quality": 12.18, "scope": 23.21, "style": 23.21, "blocked": 0, "resolved": 0}
+(claude-opus-5-5-1 differs from the recorded 0.8902 in test_quality only: see rescore.txt)

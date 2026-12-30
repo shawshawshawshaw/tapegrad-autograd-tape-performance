@@ -1,0 +1,4 @@
+Agent 'host-cli' does not declare an options_model; leftover kwargs are ignored
+Skipping image OS validation for hb__623bcbe6a15ce129386497c78c025f49: docker inspect returned 1
+Trial task__aNrxZzY cancelled
+Collecting main service artifacts

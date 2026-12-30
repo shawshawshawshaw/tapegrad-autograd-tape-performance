@@ -1,0 +1,5 @@
+third training step (forward, backward, Adam); shipped / reference
+residual net, 4 layers of 32: loss equal (0.227211833); work 5,762,079 / 459,019 = 12.6x; allocated 3,046,688 / 63,883 = 47.7x; peak 55,305 / 8,064 = 6.9x; CPU 45.4 ms / 0.7 ms = 61.3x
+residual net, 6 layers of 32: loss equal (0.168061455); work 50,058,521 / 703,375 = 71.2x; allocated 26,384,026 / 94,799 = 278.3x; peak 79,881 / 10,048 = 7.9x; CPU 336.0 ms / 1.2 ms = 277.4x
+recurrent net, 40 steps of 16: loss equal (0.014943617); work 2,601,778 / 82,070 = 31.7x; allocated 2,001,235 / 28,662 = 69.8x; peak 27,737 / 1,536 = 18.1x; CPU 318.3 ms / 3.6 ms = 89.4x
+recurrent net, 80 steps of 16: loss equal (0.079285079); work 10,112,318 / 159,510 = 63.4x; allocated 7,759,775 / 56,182 = 138.1x; peak 55,897 / 2,816 = 19.8x; CPU 1061.7 ms / 6.8 ms = 156.2x

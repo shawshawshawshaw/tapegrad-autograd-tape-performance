@@ -1,0 +1,135 @@
+{
+    "schema_version": 1,
+    "id": "4692b4db-a581-42c0-b7e3-07cb3a567dfa",
+    "task_name": "tapegrad/backward-and-storage-cost",
+    "trial_name": "task__w8DZpzD",
+    "trial_uri": "file://<workdir>/runs/validation/harbor/half_fixed/task__w8DZpzD",
+    "task_id": {
+        "path": "task"
+    },
+    "source": null,
+    "task_checksum": "42efaa8694d4f123f65b0a6dcfb3712d1a6aa88012925feafa7f6969504744af",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "task",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "task__w8DZpzD",
+        "trials_dir": "<workdir>/runs/validation/harbor/half_fixed",
+        "install_only": false,
+        "atif_versions": null,
+        "atif_allow_major_conversion": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "trial_agent:OverlayAgent",
+            "import_path": null,
+            "model_name": null,
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "overlay": "<workdir>/wrong_solutions/half_fixed"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "f901e79e-8146-4cbc-9eff-7a3239be04eb",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "overlay",
+        "version": "1",
+        "model_info": null
+    },
+    "agent_result": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null,
+        "model_usage": null,
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.1536,
+            "code_quality": 1.79,
+            "test_quality": 10.0,
+            "scope": 1.79,
+            "style": 1.79,
+            "blocked": 0,
+            "resolved": 0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-28T11:41:09.327207Z",
+    "finished_at": "2026-12-28T11:41:39.061098Z",
+    "environment_setup": {
+        "started_at": "2026-12-28T11:41:09.394367Z",
+        "finished_at": "2026-12-28T11:41:12.287838Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-28T11:41:12.288008Z",
+        "finished_at": "2026-12-28T11:41:12.288111Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-28T11:41:12.288354Z",
+        "finished_at": "2026-12-28T11:41:12.556367Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-28T11:41:12.922371Z",
+        "finished_at": "2026-12-28T11:41:37.438007Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

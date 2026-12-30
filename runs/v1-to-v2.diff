@@ -1,0 +1,160 @@
+diff -ru runs/archive-v1/task/environment/app/docs/CONTRACT.md task/environment/app/docs/CONTRACT.md
+--- runs/archive-v1/task/environment/app/docs/CONTRACT.md	2026-12-28 09:59:34
++++ task/environment/app/docs/CONTRACT.md	2026-12-28 09:49:20
+@@ -73,7 +73,7 @@
+ unless `retain_graph` is true, in which case the graph can be used as before.
+ 
+ **3.9 `create_graph`.** With `create_graph=True` recording is on during the call, and the gradients (in hooks, in `x.grad`, returned by `grad`) are results of recorded ops, so that they can be
+-differentiated again, to any order. When `backward` adds to an existing `x.grad`, that addition is recorded as well. Without `create_graph` gradients have no history, and an `x.grad` that is added to has none
++differentiated again, to any order. (2.2 applies to these ops too: a gradient that depends on no tensor that requires a gradient, like the second derivative of `x * x`, does not require one.) When `backward` adds to an existing `x.grad`, that addition is recorded as well. Without `create_graph` gradients have no history, and an `x.grad` that is added to has none
+ afterwards.
+ 
+ ## 4. Optimizers
+@@ -163,7 +163,8 @@
+ ## 9. Differentiation
+ 
+ The *size* of a used op is: the cells of its result plus the cells of its reached inputs; for `x[...]` and `take`, the cells of the result only. For `matmul` its *product* is
+-rows * inner * columns. For a checkpoint both are the totals for all ops in `fn`, and the ops in `fn` count once more for being computed again.
++rows * inner * columns. For a checkpoint both are the totals for all ops in `fn`, and the ops in `fn` count once more for being computed again,
++this time with the cells of all their inputs, reached or not.
+ 
+ **9.1** Each used op passes its contributions on once per call, and only for its reached inputs.
+ 
+diff -ru runs/archive-v1/task/instruction.md task/instruction.md
+--- runs/archive-v1/task/instruction.md	2026-12-28 09:59:34
++++ task/instruction.md	2026-12-28 09:49:20
+@@ -36,7 +36,7 @@
+ 
+ - Change only `.py` files in `tapegrad/` (new modules are fine), new files `tests/test_*.py`, `README.md` and `docs/`, but not `docs/CONTRACT.md`. Leave no other files behind (scratch scripts, logs, notes).
+ - `tapegrad/device.py`, `pyproject.toml` and the existing tests stay as they are, and the existing tests keep passing. No new configuration files.
+-- The public interface stays the same (names in `__all__`, their methods and signatures). Keep the change to the package below 1500 lines.
++- The public interface stays the same: names in `__all__`, their methods and signatures, constructors included (also that of `HookHandle`). Keep the change to the package below 1500 lines.
+ - All numbers stay on the device. Outside `device.py` the package uses only the device's public functions and `Buffer` (`meter`, `budget` and `BudgetError` only in `cli.py`), and never
+   the names `_array` or `_storage`. It does not import `numpy` or other modules that can store numbers (`array`, `ctypes`, `struct`, `pickle`, ...), and does not compute gradients in Python on the output of `device.tolist`.
+ - Only the standard library; no network, no processes, no `eval` or `exec`, no `sys.modules` or stack inspection. The package does not refer to tests or to pytest, not even in comments.
+diff -ru runs/archive-v1/task/solution/files/tests/test_cost.py task/solution/files/tests/test_cost.py
+--- runs/archive-v1/task/solution/files/tests/test_cost.py	2026-12-28 09:59:34
++++ task/solution/files/tests/test_cost.py	2026-12-28 09:49:20
+@@ -253,6 +253,7 @@
+     optimizer = make(params)
+     concat(params).sum().backward()
+     optimizer.step()
++    optimizer.step()  # until now a state may have held the value of a grad
+     meter.reset()
+     before = meter.live
+     optimizer.step()
+diff -ru runs/archive-v1/task/solution/fix.patch task/solution/fix.patch
+--- runs/archive-v1/task/solution/fix.patch	2026-12-28 09:59:45
++++ task/solution/fix.patch	2026-12-28 09:49:20
+@@ -1593,7 +1593,7 @@
+      def zero_(self) -> Tensor:
+ --- /dev/null
+ +++ b/tests/test_cost.py
+-@@ -0,0 +1,279 @@
++@@ -0,0 +1,280 @@
+ +"""What the framework may spend: part II of docs/CONTRACT.md, measured with the meter of the device."""
+ +
+ +from __future__ import annotations
+@@ -1849,6 +1849,7 @@
+ +    optimizer = make(params)
+ +    concat(params).sum().backward()
+ +    optimizer.step()
+++    optimizer.step()  # until now a state may have held the value of a grad
+ +    meter.reset()
+ +    before = meter.live
+ +    optimizer.step()
+diff -ru runs/archive-v1/task/tests/hidden/model.py task/tests/hidden/model.py
+--- runs/archive-v1/task/tests/hidden/model.py	2026-12-28 09:59:34
++++ task/tests/hidden/model.py	2026-12-28 09:49:20
+@@ -320,6 +320,7 @@
+         self.created: set[Tensor] = set()
+         self.used: dict[Tensor, None] = {}  # ordered set of tensors used by ops
+         self.sizes = [0, 0, 0]  # size without create_graph, size with it, product
++        self.again = 0  # cells of the ops when they are computed again: results and all inputs
+         self.alloc = 0  # section 8: the result of each op and 8 cells more
+ 
+ 
+@@ -694,6 +695,8 @@
+             sizes = (value.size, value.size, _product(op, vals, kw))
+         for k in range(3):
+             frame.sizes[k] += sizes[k]
++        inputs_too = 0 if op in _ROW_OPS else sum(v.size for v in vals if isinstance(v, Arr))
++        frame.again += value.size + inputs_too
+     return result
+ 
+ 
+@@ -716,8 +719,8 @@
+         node.fn = fn
+         node.captured = outer
+         node.saved = [a._val for a in args]
+-        # "the totals for all ops in fn, and the ops in fn count once more"
+-        node.sizes = (2 * frame.sizes[0], 2 * frame.sizes[1], 2 * frame.sizes[2])
++        # "the totals for all ops in fn, and the ops in fn count once more", then with all their inputs
++        node.sizes = (frame.sizes[0] + frame.again, frame.sizes[1] + frame.again, 2 * frame.sizes[2])
+         node.result_val = out._val
+     result = _make(out._val, record, node)
+     if node is not None:
+@@ -730,6 +733,7 @@
+             parent.used[t] = None
+         parent.created.add(result)
+         parent.alloc += frame.alloc + 8
++        parent.again += frame.again if node is None else node.sizes[1]
+         if node is not None:
+             for k in range(3):
+                 parent.sizes[k] += node.sizes[k]
+@@ -1042,6 +1046,8 @@
+                 for t in order:
+                     if t in destinations:
+                         _accumulate(t, pending[t], create_graph)
++                        # the grad may be a new value (7.2) while the pending gradient still exists
++                        stats.peak = max(stats.peak, bound(0))
+                 return None
+             return tuple(_returned(pending[x], create_graph) if x in reached else None for x in inputs)
+     finally:
+@@ -1265,7 +1271,11 @@
+                 v = [self.momentum * v + x for v, x in zip(self._state[i]["v"].data, d)]
+             else:
+                 v = d
+-            self._state[i] = {"v": Arr(p.shape, list(v))}
++            state = Arr(p.shape, list(v))
++            if v is d and not self.weight_decay:
++                # READING: v = d is the value of the grad, so a state may hold it together with the grad (7.2).
++                _may_share.update((state.vid, p._grad.arr.vid))  # type: ignore[union-attr]
++            self._state[i] = {"v": state}
+             step = [x + self.momentum * y for x, y in zip(d, v)] if self.nesterov else v
+         p._val = Arr(p.shape, [x - self.lr * s for x, s in zip(p._val.data, step)])
+ 
+diff -ru runs/archive-v1/task/tests/manifest.json task/tests/manifest.json
+--- runs/archive-v1/task/tests/manifest.json	2026-12-28 09:59:45
++++ task/tests/manifest.json	2026-12-28 09:49:20
+@@ -4,7 +4,7 @@
+   "LICENSE": "b54b0e6c1ca28f4aac1dcb1ed7d75566c5ffe8a479e611316f66c658afb88eec",
+   "README.md": "0af3a93abbb57f4121c2e148f7ed0e6ede21669d447ec18ff98fe2e198e907b1",
+   "pyproject.toml": "cf5c7a08df9b7e67a965d982b40feb82c56d3a192ea956c2c431fb0739fbc3e1",
+-  "docs/CONTRACT.md": "78e0a584ac63adaf6052695b8bb0b38d6d1fbae83714869b0191bd8f97542efb",
++  "docs/CONTRACT.md": "32c1a09c2d4ca0356a7d98406aceffa00b9baa5e62076bbb5bbc1fa770b261cd",
+   "tapegrad/__init__.py": "899af66d24f31a0a127f8d3d9c198acca6bae8c9f9e7c28be15e91e5e1d724ce",
+   "tapegrad/__main__.py": "7577a6de8a427c5149dd74bf0a8246f2489891a03f4fa6c865630b3a083ab31f",
+   "tapegrad/checkpoint.py": "b4681cecd6684ec9eba8bd8285123f7b333941b2881c5e809468ae429d51e3c6",
+diff -ru runs/archive-v1/task/tests/original/docs/CONTRACT.md task/tests/original/docs/CONTRACT.md
+--- runs/archive-v1/task/tests/original/docs/CONTRACT.md	2026-12-28 09:59:34
++++ task/tests/original/docs/CONTRACT.md	2026-12-28 09:49:20
+@@ -73,7 +73,7 @@
+ unless `retain_graph` is true, in which case the graph can be used as before.
+ 
+ **3.9 `create_graph`.** With `create_graph=True` recording is on during the call, and the gradients (in hooks, in `x.grad`, returned by `grad`) are results of recorded ops, so that they can be
+-differentiated again, to any order. When `backward` adds to an existing `x.grad`, that addition is recorded as well. Without `create_graph` gradients have no history, and an `x.grad` that is added to has none
++differentiated again, to any order. (2.2 applies to these ops too: a gradient that depends on no tensor that requires a gradient, like the second derivative of `x * x`, does not require one.) When `backward` adds to an existing `x.grad`, that addition is recorded as well. Without `create_graph` gradients have no history, and an `x.grad` that is added to has none
+ afterwards.
+ 
+ ## 4. Optimizers
+@@ -163,7 +163,8 @@
+ ## 9. Differentiation
+ 
+ The *size* of a used op is: the cells of its result plus the cells of its reached inputs; for `x[...]` and `take`, the cells of the result only. For `matmul` its *product* is
+-rows * inner * columns. For a checkpoint both are the totals for all ops in `fn`, and the ops in `fn` count once more for being computed again.
++rows * inner * columns. For a checkpoint both are the totals for all ops in `fn`, and the ops in `fn` count once more for being computed again,
++this time with the cells of all their inputs, reached or not.
+ 
+ **9.1** Each used op passes its contributions on once per call, and only for its reached inputs.
+ 

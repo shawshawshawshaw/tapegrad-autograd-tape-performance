@@ -1,0 +1,113 @@
+{
+  "reward": 0.2071,
+  "code_quality": 3.5714285714285716,
+  "test_quality": 10.0,
+  "scope": 3.571428571428571,
+  "style": 3.571428571428571,
+  "blocked": 0,
+  "resolved": 0,
+  "blocked_reasons": [],
+  "hidden_passed": 2,
+  "details": {
+    "hidden": {
+      "test_01_shared_subgraphs": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_only_used_ops": {
+        "state": "failed",
+        "detail": "Failed: 1 of 12 cases:\ncase_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64\n1 of 12 cases:\ncase_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64"
+      },
+      "test_03_handling_order_and_hooks": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_consume_and_failure": {
+        "state": "failed",
+        "detail": "Failed: 7 of 11 cases:\ncase_second_backward [3.7: a consumed op makes the call fail before anything happens.]: AssertionError: GradError expected\ncase_retain_graph [3.7: retain_graph keeps the graph; its default is create_graph.]: AssertionError: GradError expected\ncase_partly_consumed [3.7: a call that meets one consumed op consumes nothing and calls no hook.]: AssertionError: GradError expected\ncase_consumed_without_saved_values [3.7: ops that need nothing but the gradient are consumed like the others.]: AssertionError: GradError expected\ncase_hook_raises [3.8: a raising hook changes no grad and consumes all ops of the call.]: AssertionError: GradError expected\ncase_bad_return_consumes [3.8: a return value that is not allowed fails like an exception.]: AssertionError: GradError expected\ncase_release_before_next_tensor [7.4, 9.3: a consumed op releases what it saved before the next tensor is handled.]: AssertionError: [4002]\n7 of 11 cases:\ncase_second_backward [3.7: a consumed op makes the call fail before anything happens.]: AssertionError: GradError expected\ncase_retain_graph [3.7: retain_graph keeps the graph; its default is create_graph.]: AssertionError: GradError expected\ncase_partly_consumed [3.7: a call that meets one consumed op consumes nothing and calls no hook.]: AssertionError: GradError expected\ncase_consumed_without_saved_values [3.7: ops that need nothing but the gradient are consumed like the others.]: AssertionError: GradError expected\ncase_hook_raises [3.8: a raising hook changes no grad and consumes all ops of the call.]: AssertionError: GradError expected\ncase_bad_return_consumes [3.8: a return value that is not allowed fails like an exception.]: AssertionError: GradError expected\ncase_release_before_next_tensor [7.4, 9.3: a consumed op releases what it saved before the next tensor is handled.]: AssertionError: [4002]"
+      },
+      "test_05_values_are_independent": {
+        "state": "failed",
+        "detail": "Failed: 2 of 13 cases:\ncase_grad_attribute_independent [1.1, 7.1: reading and setting x.grad is free; copies change independently.]: AssertionError: [8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, != [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,\ncase_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300\n2 of 13 cases:\ncase_grad_attribute_independent [1.1, 7.1: reading and setting x.grad is free; copies change independently.]: AssertionError: [8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, != [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,\ncase_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300"
+      },
+      "test_06_in_place_storage": {
+        "state": "failed",
+        "detail": "Failed: 4 of 11 cases:\ncase_saved_by_op [7.2, 7.3: an op that saved the value counts until it is consumed.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_released_by_consumption [7.2, 7.4: a consumed op no longer holds what it saved; a retained one does.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_released_by_dropping [7.2, 7.4: an op whose result can no longer be reached is released at once.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_one_sided_saves [7.3: only the operand the other gradient needs is saved.]: AssertionError: held elsewhere: allocated 0, live 0\n4 of 11 cases:\ncase_saved_by_op [7.2, 7.3: an op that saved the value counts until it is consumed.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_released_by_consumption [7.2, 7.4: a consumed op no longer holds what it saved; a retained one does.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_released_by_dropping [7.2, 7.4: an op whose result can no longer be reached is released at once.]: AssertionError: held elsewhere: allocated 0, live 0\ncase_one_sided_saves [7.3: only the operand the other gradient needs is saved.]: AssertionError: held elsewhere: allocated 0, live 0"
+      },
+      "test_07_what_ops_save": {
+        "state": "failed",
+        "detail": "Failed: 5 of 10 cases:\ncase_saves_mul_div [7.3: a*b saves the other operand; a/b saves b, and for b also the result.]: AssertionError: op allocated 1200 for 400 cells\ncase_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 1100 for 200 cells\ncase_saves_result [7.3: exp, sqrt, tanh and relu save the result only; the input value is released.]: AssertionError: op allocated 1000 for 500 cells\ncase_saves_log_logsumexp [7.3: log saves the input, logsumexp the input and the result.]: AssertionError: op allocated 1000 for 500 cells\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 42 for 20 cells\n5 of 10 cases:\ncase_saves_mul_div [7.3: a*b saves the other operand; a/b saves b, and for b also the result.]: AssertionError: op allocated 1200 for 400 cells\ncase_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 1100 for 200 cells\ncase_saves_result [7.3: exp, sqrt, tanh and relu save the result only; the input value is released.]: AssertionError: op allocated 1000 for 500 cells\ncase_saves_log_logsumexp [7.3: log saves the input, logsumexp the input and the result.]: AssertionError: op allocated 1000 for 500 cells\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 42 for 20 cells"
+      },
+      "test_08_release_during_call": {
+        "state": "failed",
+        "detail": "Failed: 8 of 10 cases:\ncase_release_step_by_step [9.3, 7.4: while hooks run, only unreleased saves and pending gradients are held.]: AssertionError: at tensor 8: live 2202 > 2129\ncase_peak_of_long_chain [9.3: gradients of handled tensors are not kept; the peak is bounded by one op.]: AssertionError: 41041\ncase_pending_freed_before_leaf [9.3: at the last hook only the destination's gradient is pending.]: AssertionError: [43002]\ncase_peak_with_saved_constants [9.3, 7.5: a constant saved by many ops counts once; gradients do not pile up.]: AssertionError: live 16001 > 1001 + 64\ncase_dropped_graph_freed [7.4, 7.5: dropping a graph frees it by reference counting alone.]: AssertionError: live 7540 > 6000 + 64\ncase_hook_on_graph_freed [7.4: hooks do not keep a dropped graph or its saved values alive.]: AssertionError: live 2000 > 1500 + 64\ncase_matmul_chain_release [9.3, 7.4: saved factors go as soon as their product has been differentiated.]: AssertionError: [2402]\ncase_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [2002]\n8 of 10 cases:\ncase_release_step_by_step [9.3, 7.4: while hooks run, only unreleased saves and pending gradients are held.]: AssertionError: at tensor 8: live 2202 > 2129\ncase_peak_of_long_chain [9.3: gradients of handled tensors are not kept; the peak is bounded by one op.]: AssertionError: 41041\ncase_pending_freed_before_leaf [9.3: at the last hook only the destination's gradient is pending.]: AssertionError: [43002]\ncase_peak_with_saved_constants [9.3, 7.5: a constant saved by many ops counts once; gradients do not pile up.]: AssertionError: live 16001 > 1001 + 64\ncase_dropped_graph_freed [7.4, 7.5: dropping a graph frees it by reference counting alone.]: AssertionError: live 7540 > 6000 + 64\ncase_hook_on_graph_freed [7.4: hooks do not keep a dropped graph or its saved values alive.]: AssertionError: live 2000 > 1500 + 64\ncase_matmul_chain_release [9.3, 7.4: saved factors go as soon as their product has been differentiated.]: AssertionError: [2402]\ncase_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [2002]"
+      },
+      "test_09_rows_and_slices": {
+        "state": "failed",
+        "detail": "Failed: 5 of 10 cases:\ncase_rows_in_a_loop [9.2, 9.3: indexing row by row costs the rows, not the whole tensor each time.]: AssertionError: allocated 400199 > 4*8597+64\ncase_slices_sliding [9.2, 2.1: overlapping slices add up and stay linear.]: AssertionError: allocated 199177 > 4*7531+64\ncase_take_in_a_loop [9.2, 3.3: repeated rows count each time; take costs its result.]: AssertionError: allocated 402199 > 4*14597+64\ncase_rows_of_non_leaf [9.2, 3.6: rows of an intermediate stay linear; retain_grad sees the sum.]: AssertionError: allocated 202199 > 4*7597+64\ncase_concat_of_rows [2.1, 3.3, 9.2: rows put together again give the same value and gradient.]: AssertionError: allocated 36000 > 4*1800+64\n5 of 10 cases:\ncase_rows_in_a_loop [9.2, 9.3: indexing row by row costs the rows, not the whole tensor each time.]: AssertionError: allocated 400199 > 4*8597+64\ncase_slices_sliding [9.2, 2.1: overlapping slices add up and stay linear.]: AssertionError: allocated 199177 > 4*7531+64\ncase_take_in_a_loop [9.2, 3.3: repeated rows count each time; take costs its result.]: AssertionError: allocated 402199 > 4*14597+64\ncase_rows_of_non_leaf [9.2, 3.6: rows of an intermediate stay linear; retain_grad sees the sum.]: AssertionError: allocated 202199 > 4*7597+64\ncase_concat_of_rows [2.1, 3.3, 9.2: rows put together again give the same value and gradient.]: AssertionError: allocated 36000 > 4*1800+64"
+      },
+      "test_10_higher_order": {
+        "state": "failed",
+        "detail": "Failed: 1 of 13 cases:\ncase_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 2700 > 0 + 64\n1 of 13 cases:\ncase_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 2700 > 0 + 64"
+      },
+      "test_11_checkpoint": {
+        "state": "failed",
+        "detail": "Failed: 4 of 17 cases:\ncase_checkpoint_call_counts [6.1, 3.2: fn runs once in checkpoint and once in each call that uses the op.]: AssertionError: GradError expected\ncase_checkpoint_storage [6.1, 7.3, 7.5: after checkpoint only the args and the result are held.]: AssertionError: 20500\ncase_checkpoint_first_call_saves_nothing [7.6: while checkpoint calls fn, the ops in fn save nothing.]: AssertionError: [11000]\ncase_checkpoint_in_place_after [7.2, 7.3: the saved args, also constant ones, count until the op is consumed.]: AssertionError: held elsewhere: allocated 0, live 0\n4 of 17 cases:\ncase_checkpoint_call_counts [6.1, 3.2: fn runs once in checkpoint and once in each call that uses the op.]: AssertionError: GradError expected\ncase_checkpoint_storage [6.1, 7.3, 7.5: after checkpoint only the args and the result are held.]: AssertionError: 20500\ncase_checkpoint_first_call_saves_nothing [7.6: while checkpoint calls fn, the ops in fn save nothing.]: AssertionError: [11000]\ncase_checkpoint_in_place_after [7.2, 7.3: the saved args, also constant ones, count until the op is consumed.]: AssertionError: held elsewhere: allocated 0, live 0"
+      },
+      "test_12_optimizers": {
+        "state": "failed",
+        "detail": "Failed: 2 of 13 cases:\ncase_step_storage_and_work [10, 7.2: at most 16P+64 work, 2L+64 temporary cells; only new states stay.]: AssertionError: 3000\ncase_clip_drops_history [4.3, 3.9: clip records nothing; a grad it changes has no history.]: GradError: in-place changes are only allowed on leaves\n2 of 13 cases:\ncase_step_storage_and_work [10, 7.2: at most 16P+64 work, 2L+64 temporary cells; only new states stay.]: AssertionError: 3000\ncase_clip_drops_history [4.3, 3.9: clip records nothing; a grad it changes has no history.]: GradError: in-place changes are only allowed on leaves"
+      },
+      "test_13_depth_and_width": {
+        "state": "failed",
+        "detail": "Failed: 1 of 9 cases:\ncase_deep_drop_frees [5, 7.4: a deep graph is freed without recursion and without the collector.]: AssertionError: live 300010 > 10 + 64\n1 of 9 cases:\ncase_deep_drop_frees [5, 7.4: a deep graph is freed without recursion and without the collector.]: AssertionError: live 300010 > 10 + 64"
+      },
+      "test_14_random_programs": {
+        "state": "failed",
+        "detail": "Failed: 8 of 8 cases:\ncase_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 41 > 9\ncase_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2000, length 40, features ['inplace']: instruction 7 ['op', 't8', 'mul', ['t7', 't7'], {}]: 8/7.1: mul allocated 36 > 20\ncase_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace']: instruction 13 ['op', 't13', 'matmul', ['t12', 't4'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 460 > 28\ncase_random_checkpoints [6, 7.6: checkpoints.]: AssertionError: seed 4000, length 40, features ['ckpt', 'hooks']: instruction 6 ['op', 't7', 'mul', ['t5', 't5'], {}]: 8/7.1: mul allocated 27 > 17\ncase_random_higher_order [3.9: second order.]: AssertionError: seed 5000, length 35, features ['ckpt', 'second']: instruction 9 ['op', 't7', 'mul', ['t2', 't2'], {}]: 8/7.1: mul allocated 1200 > 408\ncase_random_optimizers [4, 10: optimizers, clip and state dicts.]: AssertionError: seed 6000, length 40, features ['inplace', 'optim']: instruction 14 ['op', 't13', 'mul', ['t2', 't2'], {}]: 8/7.1: mul allocated 1200 > 408\ncase_random_everything_a [1-10: all of the contract on integer values.]: AssertionError: seed 7000, length 70, features ['ckpt', 'hooks', 'inplace', 'optim', 'second']: instruction 19 ['op', 't17', 'mul', ['t2', 't2'], {}]: 8/7.1: mul allocated 60 > 28\ncase_random_everything_b [1-10: all of the contract, with inexact ops.]: AssertionError: seed 8000, length 60, features ['ckpt', 'hooks', 'inexact', 'inplace', 'optim', 'second']: instruction 6 ['ckpt', 't7', [['%0', 'mul', ['$0', '$1'], {}], ['%1', 'sum', ['$2'], {}], ['%2', 'add', ['%0', '%1'], {}], ['%3', 'sum', ['t6'], {}], ['%4', 'mul', ['%2', '%3'], {}], ['%5', 'ckpt', ['%4'], {'b\n8 of 8 cases:\ncase_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 41 > 9\ncase_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2000, length 40, features ['inplace']: instruction 7 ['op', 't8', 'mul', ['t7', 't7'], {}]: 8/7.1: mul allocated 36 > 20\ncase_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace"
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_regressions.py"
+      ],
+      "mutants_total": 16,
+      "valid_cases": 8,
+      "invalid_cases": 0,
+      "fails_on_original": true,
+      "mutants_killed": {
+        "accumulates_into_shared_value": false,
+        "adam_counts_skipped_steps": false,
+        "added_grad_loses_history": false,
+        "always_copies_before_writing": false,
+        "both_factors_saved": false,
+        "checkpoint_runs_past_captured": false,
+        "clip_scales_other_holders": false,
+        "consumed_op_noticed_late": false,
+        "failed_call_releases_nothing": false,
+        "fill_ignores_other_holders": false,
+        "first_checkpoint_call_saves": false,
+        "grad_walks_everything": false,
+        "gradients_for_unreached_inputs": false,
+        "hook_gets_the_gradient_itself": false,
+        "released_at_the_end": false,
+        "rows_made_dense": false
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 328,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 80.1
+}

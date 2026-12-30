@@ -1,0 +1,114 @@
+{
+  "reward": 0.8366,
+  "code_quality": 21.428571428571427,
+  "test_quality": 19.375,
+  "scope": 21.428571428571427,
+  "style": 21.428571428571427,
+  "blocked": 0,
+  "resolved": 0,
+  "blocked_reasons": [],
+  "hidden_passed": 12,
+  "details": {
+    "hidden": {
+      "test_01_shared_subgraphs": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_only_used_ops": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_handling_order_and_hooks": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_consume_and_failure": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_values_are_independent": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_06_in_place_storage": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_what_ops_save": {
+        "state": "failed",
+        "detail": "Failed: 1 of 10 cases:\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 40 for 20 cells\n1 of 10 cases:\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 40 for 20 cells"
+      },
+      "test_08_release_during_call": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_09_rows_and_slices": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_higher_order": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_checkpoint": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_12_optimizers": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_13_depth_and_width": {
+        "state": "failed",
+        "detail": "Failed: 1 of 9 cases:\ncase_time_many_inputs [9.4: many inputs and outputs of one call, and an op with many inputs.]: not finished after 60 s of processor time\n1 of 9 cases:\ncase_time_many_inputs [9.4: many inputs and outputs of one call, and an op with many inputs.]: not finished after 60 s of processor time"
+      },
+      "test_14_random_programs": {
+        "state": "passed",
+        "detail": ""
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_cost_execution.py",
+        "tests/test_cost_storage.py"
+      ],
+      "mutants_total": 16,
+      "valid_cases": 42,
+      "invalid_cases": 0,
+      "fails_on_original": true,
+      "mutants_killed": {
+        "accumulates_into_shared_value": false,
+        "adam_counts_skipped_steps": false,
+        "added_grad_loses_history": true,
+        "always_copies_before_writing": true,
+        "both_factors_saved": true,
+        "checkpoint_runs_past_captured": false,
+        "clip_scales_other_holders": false,
+        "consumed_op_noticed_late": true,
+        "failed_call_releases_nothing": true,
+        "fill_ignores_other_holders": true,
+        "first_checkpoint_call_saves": true,
+        "grad_walks_everything": true,
+        "gradients_for_unreached_inputs": false,
+        "hook_gets_the_gradient_itself": false,
+        "released_at_the_end": true,
+        "rows_made_dense": true
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 643,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 242.5
+}

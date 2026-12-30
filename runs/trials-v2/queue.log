@@ -1,0 +1,15 @@
+gpt-5.6-sol-1 error {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+claude-opus-5-5-1 valid {'reward': 0.8902, 'code_quality': 23.21, 'test_quality': 19.38, 'scope': 23.21, 'style': 23.21, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-2 usage-limit {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-2 usage-limit {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-2 usage-limit {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-2 usage-limit {'reward': 0.0, 'code_quality': 0.0, 'test_quality': 0.0, 'scope': 0.0, 'style': 0.0, 'blocked': 0, 'resolved': 0}
+not started: none
+claude-opus-5-5-2 valid {'reward': 0.925, 'code_quality': 25.0, 'test_quality': 17.5, 'scope': 25.0, 'style': 25.0, 'blocked': 0, 'resolved': 1}
+not started: none
+claude-opus-5-5-3 valid {'reward': 0.8621, 'code_quality': 23.21, 'test_quality': 16.56, 'scope': 23.21, 'style': 23.21, 'blocked': 0, 'resolved': 0}
+not started: none

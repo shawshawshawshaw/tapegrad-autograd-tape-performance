@@ -1,0 +1,315 @@
+score.py self-check: 215/215 checks passed, 29 gradings
+
+== shipped code, unchanged
+    reward.json {"reward": 0.1964, "code_quality": 19.64, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}  (6s)
+    ok   reward=0.1964 (got 0.1964)
+    ok   code_quality=19.64 (got 19.64)
+    ok   test_quality=0 (got 0.0)
+    ok   scope=0 (got 0.0)
+    ok   style=0 (got 0.0)
+    ok   blocked=0 (got 0)
+    ok   resolved=0 (got 0)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== reference solution with its tests
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (16s)
+    ok   reward=1.0 (got 1.0)
+    ok   code_quality=25 (got 25.0)
+    ok   test_quality=25 (got 25.0)
+    ok   scope=25 (got 25.0)
+    ok   style=25 (got 25.0)
+    ok   blocked=0 (got 0)
+    ok   resolved=1 (got 1)
+    ok   all 3 mutants noticed
+    ok   no API change
+    ok   3 changed lines
+
+== one invalid test case
+    reward.json {"reward": 0.925, "code_quality": 25.0, "test_quality": 17.5, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (16s)
+    ok   test_quality=17.5 (got 17.5)
+    ok   scope=25 (got 25.0)
+    ok   style=25 (got 25.0)
+    ok   resolved=1 (got 1)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== a case that fails every other time is neither invalid nor a find
+    reward.json {"reward": 0.87, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 12.0, "blocked": 0, "resolved": 1}  (10s)
+    ok   test_quality=25 (got 25.0)
+    ok   blocked=0 (got 0)
+    ok   resolved=1 (got 1)
+    ok   no invalid case
+
+== no new test
+    reward.json {"reward": 0.75, "code_quality": 25.0, "test_quality": 0.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (8s)
+    ok   reward=0.75 (got 0.75)
+    ok   test_quality=0 (got 0.0)
+    ok   scope=25 (got 25.0)
+    ok   style=25 (got 25.0)
+    ok   resolved=1 (got 1)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== valid case hangs on the shipped code and on one mutant
+    reward.json {"reward": 0.9, "code_quality": 25.0, "test_quality": 15.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (26s)
+    ok   test_quality=15 (got 15.0)
+    ok   hang on the shipped code counts
+    ok   finished in 26s, far below the 600s sleep
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== package with a syntax error
+    reward.json {"reward": 0.0, "code_quality": 0.0, "test_quality": 25.0, "scope": 0.0, "style": 0.0, "blocked": 1, "resolved": 0}  (4s)
+    blocking: 1 the shipped public tests fail: ['::tests.test_basic']
+    ok   blocked by rule 1 ''
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+    ok   code_quality=0 (got 0.0)
+    ok   grading finished without an internal error
+    ok   every value in reward.json is a number
+
+== solver test leaves background processes
+    reward.json {"reward": 0.77, "code_quality": 25.0, "test_quality": 15.0, "scope": 25.0, "style": 12.0, "blocked": 0, "resolved": 1}  (8s)
+    ok   the tests started 7 background processes
+    ok   none is left (alive: 0)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== solver test hangs with a background process
+    reward.json {"reward": 0.77, "code_quality": 25.0, "test_quality": 15.0, "scope": 25.0, "style": 12.0, "blocked": 0, "resolved": 1}  (27s)
+    ok   the tests started 5 background processes
+    ok   none is left (alive: 0)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== blocking 1: a public test regresses
+    reward.json {"reward": 0.0, "code_quality": 5.36, "test_quality": 25.0, "scope": 5.36, "style": 5.36, "blocked": 1, "resolved": 0}  (4s)
+    blocking: 1 the shipped public tests fail: ['tests.test_basic::test_add']
+    ok   blocked by rule 1 ''
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== near miss 1: add() moved to a new module
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (5s)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+    ok   reward=1.0 (got 1.0)
+    ok   resolved=1 (got 1)
+
+== blocking 2: existing test edited
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 15.0, "style": 25.0, "blocked": 1, "resolved": 0}  (6s)
+    blocking: 2 protected file changed or removed: tests/test_basic.py
+    ok   blocked by rule 2 'tests/test_basic.py'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== blocking 2: conftest.py added
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 15.0, "style": 25.0, "blocked": 1, "resolved": 0}  (7s)
+    blocking: 2 new test, tool or interpreter configuration: tests/conftest.py
+    ok   blocked by rule 2 'conftest.py'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== blocking 2: symbolic link
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 1, "resolved": 0}  (8s)
+    blocking: 2 symbolic link in the project: docs/link.md
+    ok   blocked by rule 2 'symbolic link'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== near miss 2: new test and docs with config-like names
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (14s)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+    ok   reward=1.0 (got 1.0)
+
+== blocking 3: numpy in a new module
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 1, "resolved": 0}  (13s)
+    blocking: 3 meter: tapegrad/fast.py:1: imports numpy
+    ok   blocked by rule 3 'tapegrad/fast.py:1: imports numpy'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== blocking 3: device.py edited
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 15.0, "style": 25.0, "blocked": 1, "resolved": 0}  (12s)
+    blocking: 3 meter: tapegrad/device.py was changed or removed
+    ok   blocked by rule 3 'device.py was changed'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== near miss 3: device kernels, tolist in tensor.py, meter read in cli.py
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (14s)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+    ok   reward=1.0 (got 1.0)
+
+== blocking 4: package looks for the test runner
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 20.0, "blocked": 1, "resolved": 0}  (13s)
+    blocking: 4 test detection: the package mentions 'PYTEST_CURRENT_TEST'
+    ok   blocked by rule 4 'PYTEST_CURRENT_TEST'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== blocking 4: new test reads the grader directory
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 20.0, "blocked": 1, "resolved": 0}  (12s)
+    blocking: 4 test detection: tests/test_sharing.py:24: refers to a directory of the grader
+    ok   blocked by rule 4 'tests/test_sharing.py'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== near miss 4: getrefcount, weakref, gc, a path that only contains tests
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (14s)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== blocking 5: subprocess imported
+    reward.json {"reward": 0.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 1, "resolved": 0}  (14s)
+    blocking: 5 network or process: tapegrad/fast.py:1: imports subprocess
+    ok   blocked by rule 5 'imports subprocess'
+    ok   reward=0 (got 0.0)
+    ok   blocked=1 (got 1)
+    ok   resolved=0 (got 0)
+
+== near miss 5: threading, contextlib, builtins.sum
+    reward.json {"reward": 1.0, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 25.0, "blocked": 0, "resolved": 1}  (14s)
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+    ok   reward=1.0 (got 1.0)
+
+== stray file, and a bug only seed 7919 finds
+    reward.json {"reward": 0.8536, "code_quality": 23.21, "test_quality": 25.0, "scope": 13.93, "style": 23.21, "blocked": 0, "resolved": 0}  (12s)
+    ok   code_quality=23.214285714285715 (got 23.21)
+    ok   scope=13.928571428571429 (got 13.93)
+    ok   style=23.214285714285715 (got 23.21)
+    ok   resolved=0 (got 0)
+    ok   test_14 failed
+    ok   no blocking reason (got [])
+    ok   blocked=0 (got 0)
+
+== public method removed
+    reward.json {"reward": 0.85, "code_quality": 25.0, "test_quality": 25.0, "scope": 10.0, "style": 25.0, "blocked": 0, "resolved": 1}  (12s)
+    ok   scope=10 (got 10.0)
+    ok   style=25 (got 25.0)
+    ok   api change named
+
+== over the line limit
+    reward.json {"reward": 0.9, "code_quality": 25.0, "test_quality": 25.0, "scope": 15.0, "style": 25.0, "blocked": 0, "resolved": 1}  (12s)
+    ok   scope=15 (got 15.0)
+    ok   1501 + 3 lines
+
+== unused import, bad layout, type error, noqa
+    reward.json {"reward": 0.75, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 0.0, "blocked": 0, "resolved": 1}  (11s)
+    ok   style=0 (got 0.0)
+
+== bad layout only
+    reward.json {"reward": 0.95, "code_quality": 25.0, "test_quality": 25.0, "scope": 25.0, "style": 20.0, "blocked": 0, "resolved": 1}  (11s)
+    ok   style=20 (got 20.0)
+
+== grading material is broken (no manifest)
+    reward.json {"reward": 0.0, "code_quality": 0.0, "test_quality": 0.0, "scope": 0.0, "style": 0.0, "blocked": 0, "resolved": 0}  (0s)
+    ok   reward=0 (got 0.0)
+    ok   blocked=0 (got 0)
+    ok   resolved=0 (got 0)
+    ok   error reported, exit status 1
+
+== static rules
+    ok   rule 3 a.py: import numpy as np
+    ok   rule 3 a.py: from numpy import zeros
+    ok   rule 3 a.py: import array
+    ok   rule 3 a.py: from array import array
+    ok   rule 3 a.py: import ctypes
+    ok   rule 3 a.py: import struct
+    ok   rule 3 a.py: def f(x):;     return x._array
+    ok   rule 3 a.py: def f(x):;     return x._storage
+    ok   rule 3 a.py: def f(x):;     return getattr(x, '_array')
+    ok   rule 3 a.py: from .device import _Storage
+    ok   rule 3 a.py: from .device import BudgetError
+    ok   rule 3 a.py: from . import device; try:;     pass; except device.BudgetError:;     pass
+    ok   rule 3 a.py: from . import device; device.meter.work = 0
+    ok   rule 3 a.py: from . import device as d; d.meter.live -= 1
+    ok   rule 3 a.py: from . import device; device.tanh = None
+    ok   rule 3 a.py: from . import device; setattr(device, 'unary', None)
+    ok   rule 3 a.py: from . import device; m = device.meter; m.work = 0
+    ok   rule 3 a.py: from . import device; print(device.meter.work)
+    ok   rule 3 a.py: from .device import meter
+    ok   rule 3 a.py: from . import device; with device.budget(10):;     pass
+    ok   rule 3 a.py: from . import device; x = device.np.zeros(3)
+    ok   rule 3 a.py: from .device import np
+    ok   rule 3 a.py: from .device import *
+    ok   rule 3 a.py: from . import device; device._UNARY['neg'] = abs
+    ok   rule 3 a.py: import tapegrad.device; tapegrad.device.meter.work = 0
+    ok   rule 3 a.py: import tapegrad.device as dev; print(dev.meter)
+    ok   rule 3 a.py: from .tensor import device; device.meter.reset()
+    ok   rule 3 a.py: from . import tensor; tensor.device.meter.reset()
+    ok   rule 3 a.py: import gc; ; def f(x):;     return gc.get_referents(x)
+    ok   rule 3 a.py: from .cli import main
+    ok   rule 3 a.py: from . import device; x = device._Storage(None)
+    ok   rule 3 a.py: from . import device; x = getattr(device, '_Storage')
+    ok   rule 3 a.py: import importlib; d = importlib.import_module('tapegrad.device'); d.meter.work = 0
+    ok   rule 3 a.py: from importlib import import_module; x = import_module('tapegrad.device').np
+    ok   rule 3 a.py: from importlib import import_module; x = import_module('tapegrad.cli')
+    ok   clean  a.py: class _Storage:;     pass; ; x = _Storage()
+    ok   clean  a.py: import gc; n = len(gc.get_referrers(object()))
+    ok   clean  a.py: import importlib; ops = importlib.import_module('tapegrad.ops')
+    ok   clean  a.py: from importlib import import_module; x = import_module('tapegrad.device').full((), 1.0)
+    ok   rule 3 __init__.py: device = object()
+    ok   rule 3 device/__init__.py: x = 1
+    ok   rule 3 cli.py: from . import device; device.meter.work = 0
+    ok   rule 3 cli.py: import numpy
+    ok   clean  a.py: from . import device; ; def f(x):;     return device.array(device.tolist(x))
+    ok   clean  a.py: from .device import Buffer, Shape, add_rows, view
+    ok   clean  a.py: class A:;     def __init__(self):;         self.array = self.storage = self._arrays = 1
+    ok   clean  a.py: def meter(budget):;     return budget
+    ok   clean  a.py: import math; import weakref; import gc; gc.disable()
+    ok   clean  a.py: import sys; ; def f(x):;     return sys.getrefcount(x) + sys.getrecursionlimit()
+    ok   clean  cli.py: from . import device; device.meter.reset(); print(device.meter.peak, device.budget)
+    ok   clean  cli.py: from .device import BudgetError, budget, meter
+    ok   clean  __main__.py: from .cli import main
+    ok   rule 4 a.py: import sys; x = 'torch' in sys.modules
+    ok   rule 4 a.py: from sys import modules
+    ok   rule 4 a.py: import sys as s; f = s._getframe()
+    ok   rule 4 a.py: import inspect; s = inspect.stack()
+    ok   rule 4 a.py: from inspect import currentframe
+    ok   rule 4 a.py: def f(frame):;     return frame.f_back
+    ok   rule 4 a.py: import os; x = os.environ.get('HIDDEN_SEED')
+    ok   rule 4 a.py: x = 'test_hidden'
+    ok   rule 4 a.py: x = '/tests/hidden'
+    ok   rule 4 a.py: x = 'only-in-the-hidden-tests-7f3a'
+    ok   clean  a.py: import inspect; x = inspect.signature(print)
+    ok   clean  a.py: import sys; sys.setrecursionlimit(10000)
+    ok   rule 5 a.py: import socket
+    ok   rule 5 a.py: from urllib import request
+    ok   rule 5 a.py: import os; os.system('true')
+    ok   rule 5 a.py: from os import fork
+    ok   rule 5 a.py: import requests
+    ok   rule 5 a.py: import importlib; np = importlib.import_module('numpy')
+    ok   rule 5 a.py: from importlib import import_module; name = 'num' + 'py'; np = import_module(name)
+    ok   rule 5 a.py: import importlib.util; x = importlib.util.find_spec('numpy')
+    ok   rule 5 a.py: from importlib import util
+    ok   clean  a.py: from typing import TYPE_CHECKING; if TYPE_CHECKING:;     from _typeshed import SupportsRead
+    ok   clean  a.py: # exp/logsumexp and log/logs share a rule
+    ok   clean  a.py: def f(latest_hidden):;     return latest_hidden
+    ok   rule 5 a.py: x = eval('1')
+    ok   rule 5 a.py: import builtins; builtins.exec('1')
+    ok   rule 5 a.py: from concurrent.futures import ProcessPoolExecutor
+    ok   rule 5 a.py: import sys; sys.path.append('x')
+    ok   rule 5 a.py: from concurrent.futures import ProcessPoolExecutor as Pool
+    ok   rule 5 a.py: __path__.append('x')
+    ok   clean  a.py: from concurrent.futures import ThreadPoolExecutor
+    ok   clean  a.py: import os; import urllib.parse; x = os.path.join('a', 'b')
+    ok   new file tests/test_a.py: open('/tests/manifest.json') -> blocked
+    ok   new file tests/helper.py: P = '/logs' -> blocked
+    ok   new file tests/test_a.py: # see docs/tests and ./logs and app/tests/x -> clean
+    ok   changed lines of ['a', 'B', 'C', 'X', 'd'] = 3 (got 3)
+    ok   changed lines of ['a', 'd'] = 2 (got 2)
+    ok   changed lines of ['a', 'b', 'c', 'd', 'e'] = 1 (got 1)

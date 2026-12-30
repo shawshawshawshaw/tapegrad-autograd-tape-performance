@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "605d85d1-4bbd-4eb4-9d3e-50d8f799c5a9",
+    "started_at": "2026-12-28T04:56:32.044061",
+    "updated_at": "2026-12-28T05:41:35.262789",
+    "finished_at": "2026-12-28T05:41:35.262789",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__gemini-3.1-pro-preview__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 1.0,
+                        "code_quality": 5.36,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 5.36,
+                        "style": 5.36,
+                        "test_quality": 10.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "code_quality": {
+                        "5.36": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "test_quality": {
+                        "10.0": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "scope": {
+                        "5.36": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "style": {
+                        "5.36": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "blocked": {
+                        "1": [
+                            "task__YqJUfNt"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__YqJUfNt"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__YqJUfNt"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

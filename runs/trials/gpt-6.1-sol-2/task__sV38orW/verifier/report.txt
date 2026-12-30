@@ -1,0 +1,85 @@
+reward: 0.8366
+code_quality: 21.43
+test_quality: 19.38
+scope: 21.43
+style: 21.43
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_shared_subgraphs
+  passed test_02_only_used_ops
+  passed test_03_handling_order_and_hooks
+  passed test_04_consume_and_failure
+  passed test_05_values_are_independent
+  passed test_06_in_place_storage
+  failed test_07_what_ops_save
+  passed test_08_release_during_call
+  passed test_09_rows_and_slices
+  passed test_10_higher_order
+  passed test_11_checkpoint
+  passed test_12_optimizers
+  failed test_13_depth_and_width
+  passed test_14_random_programs
+
+test_quality:
+{
+  "files": [
+    "tests/test_cost_execution.py",
+    "tests/test_cost_storage.py"
+  ],
+  "mutants_total": 16,
+  "valid_cases": 42,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "accumulates_into_shared_value": false,
+    "adam_counts_skipped_steps": false,
+    "added_grad_loses_history": true,
+    "always_copies_before_writing": true,
+    "both_factors_saved": true,
+    "checkpoint_runs_past_captured": false,
+    "clip_scales_other_holders": false,
+    "consumed_op_noticed_late": true,
+    "failed_call_releases_nothing": true,
+    "fill_ignores_other_holders": true,
+    "first_checkpoint_call_saves": true,
+    "grad_walks_everything": true,
+    "gradients_for_unreached_inputs": false,
+    "hook_gets_the_gradient_itself": false,
+    "released_at_the_end": true,
+    "rows_made_dense": true
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 643,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_07_what_ops_save
+Failed: 1 of 10 cases:
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 40 for 20 cells
+1 of 10 cases:
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 40 for 20 cells
+--- test_13_depth_and_width
+Failed: 1 of 9 cases:
+case_time_many_inputs [9.4: many inputs and outputs of one call, and an op with many inputs.]: not finished after 60 s of processor time
+1 of 9 cases:
+case_time_many_inputs [9.4: many inputs and outputs of one call, and an op with many inputs.]: not finished after 60 s of processor time

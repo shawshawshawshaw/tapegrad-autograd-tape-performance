@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "49dd9105-4ae4-4a31-8b35-720662495297",
+    "started_at": "2026-12-28T22:42:41.497471",
+    "updated_at": "2026-12-28T22:44:08.052865",
+    "finished_at": "2026-12-28T22:44:08.052865",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-opus-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__E5ggUwz"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__E5ggUwz"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__E5ggUwz"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

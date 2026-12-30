@@ -1,0 +1,17 @@
+reference: 158 cases, 0 directed and 0 random notice it; groups: -; e.g. 
+accumulates_into_shared_value: 158 cases, 8 directed and 5 random notice it; groups: depth_and_width, handling_order_and_hooks, higher_order, in_place_storage, shared_subgraphs, values_are_independent; e.g. case_nested_diamonds, case_hook_once_per_call_total, case_saved_hook_argument
+adam_counts_skipped_steps: 158 cases, 1 directed and 0 random notice it; groups: optimizers; e.g. case_adam_skips_without_grad
+added_grad_loses_history: 158 cases, 2 directed and 0 random notice it; groups: higher_order; e.g. case_backward_accumulates_history, case_history_dropped_without_create_graph
+always_copies_before_writing: 158 cases, 9 directed and 3 random notice it; groups: in_place_storage, optimizers, rows_and_slices; e.g. case_sole_holder, case_held_by_detach, case_not_saved_by_op
+both_factors_saved: 158 cases, 3 directed and 1 random notice it; groups: in_place_storage, release_during_call, what_ops_save; e.g. case_one_sided_saves, case_saves_mul_div, case_peak_with_saved_constants
+checkpoint_runs_past_captured: 158 cases, 1 directed and 1 random notice it; groups: checkpoint; e.g. case_checkpoint_captured
+clip_scales_other_holders: 158 cases, 1 directed and 0 random notice it; groups: optimizers; e.g. case_clip_shared_grads
+consumed_op_noticed_late: 158 cases, 1 directed and 1 random notice it; groups: consume_and_failure; e.g. case_partly_consumed
+failed_call_releases_nothing: 158 cases, 1 directed and 0 random notice it; groups: consume_and_failure; e.g. case_failure_releases
+fill_ignores_other_holders: 158 cases, 21 directed and 1 random notice it; groups: checkpoint, in_place_storage, only_used_ops, values_are_independent; e.g. case_same_input_listed_twice, case_detach_independent, case_clone_independent
+first_checkpoint_call_saves: 158 cases, 1 directed and 0 random notice it; groups: checkpoint; e.g. case_checkpoint_first_call_saves_nothing
+grad_walks_everything: 158 cases, 6 directed and 0 random notice it; groups: checkpoint, only_used_ops; e.g. case_unused_branch_not_computed, case_unused_branch_not_consumed, case_unreached_hooks_silent
+gradients_for_unreached_inputs: 158 cases, 2 directed and 0 random notice it; groups: checkpoint, only_used_ops; e.g. case_one_sided_matmul, case_checkpoint_unused_inner_not_called
+hook_gets_the_gradient_itself: 158 cases, 1 directed and 0 random notice it; groups: handling_order_and_hooks; e.g. case_hook_mutating_argument
+released_at_the_end: 158 cases, 3 directed and 0 random notice it; groups: consume_and_failure, release_during_call; e.g. case_release_before_next_tensor, case_release_step_by_step, case_matmul_chain_release
+rows_made_dense: 158 cases, 5 directed and 0 random notice it; groups: rows_and_slices; e.g. case_rows_in_a_loop, case_slices_sliding, case_take_in_a_loop

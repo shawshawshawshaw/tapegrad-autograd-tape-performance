@@ -1,0 +1,125 @@
+{
+  "reward": 0.5526,
+  "code_quality": 14.285714285714286,
+  "test_quality": 12.403846153846153,
+  "scope": 14.285714285714285,
+  "style": 14.285714285714285,
+  "blocked": 0,
+  "resolved": 0,
+  "blocked_reasons": [],
+  "hidden_passed": 8,
+  "details": {
+    "hidden": {
+      "test_01_shared_subgraphs": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_02_only_used_ops": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_03_handling_order_and_hooks": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_04_consume_and_failure": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_05_values_are_independent": {
+        "state": "failed",
+        "detail": "Failed: 1 of 13 cases:\ncase_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300\n1 of 13 cases:\ncase_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300"
+      },
+      "test_06_in_place_storage": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_07_what_ops_save": {
+        "state": "failed",
+        "detail": "Failed: 1 of 10 cases:\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells\n1 of 10 cases:\ncase_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells"
+      },
+      "test_08_release_during_call": {
+        "state": "failed",
+        "detail": "Failed: 1 of 10 cases:\ncase_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]\n1 of 10 cases:\ncase_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]"
+      },
+      "test_09_rows_and_slices": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_10_higher_order": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_11_checkpoint": {
+        "state": "failed",
+        "detail": "Failed: 4 of 17 cases:\ncase_checkpoint_captured [6, 6.1: captured tensors, leaf or not and ancestors of args or their descendants, get gradients.]: AssertionError: [24.0, 64.0] != [42, 96]\ncase_checkpoint_argument_by_closure [6.1: an argument fn also reaches by its closure gets both parts of the gradient.]: AssertionError: [1.0, 2.0] != [2, 4]\ncase_checkpoint_release_after_call [7.4: a consumed checkpoint lets go of its args and of what fn captured.]: AssertionError: live 1001 > 1 + 64\ncase_checkpoint_unused_inner_not_called [3.2, 6.1: an inner checkpoint that leads to no input of grad() passes nothing on.]: AssertionError: ['outer', 'first', 'second', 'second', 'first']\n4 of 17 cases:\ncase_checkpoint_captured [6, 6.1: captured tensors, leaf or not and ancestors of args or their descendants, get gradients.]: AssertionError: [24.0, 64.0] != [42, 96]\ncase_checkpoint_argument_by_closure [6.1: an argument fn also reaches by its closure gets both parts of the gradient.]: AssertionError: [1.0, 2.0] != [2, 4]\ncase_checkpoint_release_after_call [7.4: a consumed checkpoint lets go of its args and of what fn captured.]: AssertionError: live 1001 > 1 + 64\ncase_checkpoint_unused_inner_not_called [3.2, 6.1: an inner checkpoint that leads to no input of grad() passes nothing on.]: AssertionError: ['outer', 'first', 'second', 'second', 'first']"
+      },
+      "test_12_optimizers": {
+        "state": "failed",
+        "detail": "Failed: 1 of 13 cases:\ncase_clip_drops_history [4.3, 3.9: clip records nothing; a grad it changes has no history.]: AssertionError:\n1 of 13 cases:\ncase_clip_drops_history [4.3, 3.9: clip records nothing; a grad it changes has no history.]: AssertionError:"
+      },
+      "test_13_depth_and_width": {
+        "state": "passed",
+        "detail": ""
+      },
+      "test_14_random_programs": {
+        "state": "failed",
+        "detail": "Failed: 6 of 8 cases:\ncase_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 20 ['inplace', 't11', 'assign_', 't4', 1]: 7.1: assign_ allocated 9, work 9\ncase_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3004, length 40, features ['hooks', 'inplace']: instruction 21 ['inplace', 't19', 'assign_', 't19', -1]: 7.1: assign_ allocated 0, work 16\ncase_random_checkpoints [6, 7.6: checkpoints.]: AssertionError: seed 4004, length 40, features ['ckpt', 'hooks']: instruction 29 ['grad', ['t18'], ['t1', 't18'], ['t18'], False, True, ['g20', 'g21']]: .tensors.g21: [[3], [0.0, 0.0, 0.0]] != [[3], [0.0, 0.0, 0.0], None]\ncase_random_higher_order [3.9: second order.]: AssertionError: seed 5002, length 35, features ['ckpt', 'second']: instruction 22 ['backward', 't16', 't19', True, False]: .tensors.t12[4][1][0]: model -1.0 != -0.0\ncase_random_everything_a [1-10: all of the contract on integer values.]: AssertionError: seed 7000, length 70, features ['ckpt', 'hooks', 'inplace', 'optim', 'second']: instruction 30 ['inplace', 't14', 'assign_', 't24', 2]: 7.1: assign_ allocated 0, work 300\ncase_random_everything_b [1-10: all of the contract, with inexact ops.]: AssertionError: seed 8000, length 60, features ['ckpt', 'hooks', 'inexact', 'inplace', 'optim', 'second']: instruction 42 ['inplace', 't32', 'assign_', 't31', 1]: 7.1: assign_ allocated 0, work 400\n6 of 8 cases:\ncase_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 20 ['inplace', 't11', 'assign_', 't4', 1]: 7.1: assign_ allocated 9, work 9\ncase_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3004, length 40, features ['hooks', 'inplace']: instruction 21 ['inplace', 't19', 'assign_', 't19', -1]: 7.1: assign_ allocated 0, work 16\ncase_random_checkpoints [6, 7.6: checkpoints.]: AssertionError: seed 4004, length 40, features ['ckpt', 'hooks']: instruction 29 ['grad', ['t18'], ['t1', 't18'], ['t18'], False, True, ['g20', 'g21']]: .tensors.g21: [[3], [0.0, 0.0, 0.0]] != [[3], [0.0, 0.0, 0.0], None]\ncase_random_higher_order [3.9: second order.]: AssertionError: seed 5002, length 35, features ['ckpt', 'second']: instruction 22 ['backward', 't16', 't19', True, False]: .tensors.t12[4][1][0]: model -1.0 != -0.0\ncase_random_everything_a [1-10: all of the contract on integer values.]: AssertionError: seed 7000, length 70, feat"
+      }
+    },
+    "test_quality": {
+      "files": [
+        "tests/test_checkpoint_contract.py",
+        "tests/test_contract_semantics.py",
+        "tests/test_costs_backward.py",
+        "tests/test_costs_forward.py",
+        "tests/test_costs_optim.py",
+        "tests/test_deep_chains.py",
+        "tests/test_live_memory.py",
+        "tests/test_optimizer_values.py",
+        "tests/test_storage_sharing.py"
+      ],
+      "mutants_total": 16,
+      "valid_cases": 103,
+      "invalid_cases": 1,
+      "invalid_names": [
+        "tests.test_storage_sharing::test_in_place_on_an_unshared_value_allocates_nothing"
+      ],
+      "reference_output": "........................................................................ [ 69%]\n..........................F.....                                         [100%]\n=================================== FAILURES ===================================\n_____________ test_in_place_on_an_unshared_value_allocates_nothing _____________\n\n    def test_in_place_on_an_unshared_value_allocates_nothing() -> None:\n        w = Tensor(grid(), requires_grad=True)\n        b = Tensor(grid(3.0))\n        assert allocated_by(lambda: w.assign_(b))[1] == 0\n>       assert allocated_by(lambda: w.add_(b, alpha=2.0))[1] == 0\nE       assert 2000 == 0\n\ntests/test_storage_sharing.py:59: AssertionError\n------ generated xml file: /tmp/grade-2lh4zexy/junit-3ylq7o8i/result.xml -------\n=========================== short test summary info ============================\nFAILED tests/test_storage_sharing.py::test_in_place_on_an_unshared_value_allocates_nothing\n1 failed, 103 passed in 15.40s\n",
+      "fails_on_original": true,
+      "mutants_killed": {
+        "accumulates_into_shared_value": true,
+        "adam_counts_skipped_steps": false,
+        "added_grad_loses_history": true,
+        "always_copies_before_writing": true,
+        "both_factors_saved": false,
+        "checkpoint_runs_past_captured": false,
+        "clip_scales_other_holders": false,
+        "consumed_op_noticed_late": true,
+        "failed_call_releases_nothing": true,
+        "fill_ignores_other_holders": false,
+        "first_checkpoint_call_saves": true,
+        "grad_walks_everything": false,
+        "gradients_for_unreached_inputs": false,
+        "hook_gets_the_gradient_itself": true,
+        "released_at_the_end": false,
+        "rows_made_dense": true
+      }
+    },
+    "scope": {
+      "outside_scope": [],
+      "api_changes": [],
+      "changed_lines": 751,
+      "before_scaling": 25.0
+    },
+    "style": {
+      "ruff_check": "clean",
+      "ruff_format": "clean",
+      "mypy": "clean",
+      "new_suppressions": 0,
+      "before_scaling": 25.0
+    },
+    "public_tests": "passed"
+  },
+  "seconds": 167.2
+}

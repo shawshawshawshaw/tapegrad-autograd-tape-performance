@@ -1,0 +1,134 @@
+reward: 0.4597
+code_quality: 12.5
+test_quality: 8.47
+scope: 12.5
+style: 12.5
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_shared_subgraphs
+  failed test_02_only_used_ops
+  passed test_03_handling_order_and_hooks
+  passed test_04_consume_and_failure
+  failed test_05_values_are_independent
+  failed test_06_in_place_storage
+  failed test_07_what_ops_save
+  failed test_08_release_during_call
+  passed test_09_rows_and_slices
+  failed test_10_higher_order
+  passed test_11_checkpoint
+  passed test_12_optimizers
+  passed test_13_depth_and_width
+  failed test_14_random_programs
+
+test_quality:
+{
+  "files": [
+    "tests/test_checkpoint_contract.py",
+    "tests/test_cost_scaling.py",
+    "tests/test_cost_storage.py",
+    "tests/test_engine_contract.py",
+    "tests/test_memory_contract.py",
+    "tests/test_ops_contract.py",
+    "tests/test_optim_contract.py",
+    "tests/test_values_contract.py"
+  ],
+  "mutants_total": 16,
+  "valid_cases": 69,
+  "invalid_cases": 2,
+  "invalid_names": [
+    "tests.test_cost_storage::test_in_place_changes_allocate_nothing_when_unshared",
+    "tests.test_optim_contract::test_step_cost_is_bounded"
+  ],
+  "reference_output": ".............F...........................................F.............  [100%]\n=================================== FAILURES ===================================\n_____________ test_in_place_changes_allocate_nothing_when_unshared _____________\n\n    def test_in_place_changes_allocate_nothing_when_unshared() -> None:\n        x = Tensor([1.0] * 100)\n        other = Tensor([2.0] * 100)\n        device.meter.reset()\n        x.add_(other).mul_(3.0).assign_(other)\n        x.fill_(1.0)\n        x.zero_()\n>       assert device.meter.allocated == 0\nE       assert 100 == 0\nE        +  where 100 = <tapegrad.device.Meter object at 0xffffba514500>.allocated\nE        +    where <tapegrad.device.Meter object at 0xffffba514500> = device.meter\n\ntests/test_cost_storage.py:47: AssertionError\n__________________________ test_step_cost_is_bounded ___________________________\n\n    def test_step_cost_is_bounded() -> None:\n        size = 100 * 100\n        p = Tensor([[0.5] * 100] * 100, requires_grad=True)\n        opt = Adam([p], lr=0.01, weight_decay=0.1)\n        _set_grad(p, [[1.0] * 100] * 100)\n        opt.step()  # the first step creates the state\n        _set_grad(p, [[1.0] * 100] * 100)\n        device.meter.reset()\n        opt.step()\n        assert device.meter.work <= 16 * size + 64\n>       assert device.meter.allocated <= 2 * size + 64\nE       assert 30001 <= ((2 * 10000) + 64)\nE        +  where 30001 = <tapegrad.device.Meter object at 0xffffba514500>.allocated\nE        +    where <tapegrad.device.Meter object at 0xffffba514500> = device.meter\n\ntests/test_optim_contract.py:107: AssertionError\n------ generated xml file: /tmp/grade-648aqyiw/junit-0mld6q5e/result.xml -------\n=========================== short test summary info ============================\nFAILED tests/test_cost_storage.py::test_in_place_changes_allocate_nothing_when_unshared\nFAILED tests/test_optim_contract.py::test_step_cost_is_bounded - assert 30001...\n2 failed, 69 passed in 3.00s\n",
+  "fails_on_original": true,
+  "mutants_killed": {
+    "accumulates_into_shared_value": true,
+    "adam_counts_skipped_steps": false,
+    "added_grad_loses_history": true,
+    "always_copies_before_writing": false,
+    "both_factors_saved": false,
+    "checkpoint_runs_past_captured": false,
+    "clip_scales_other_holders": false,
+    "consumed_op_noticed_late": false,
+    "failed_call_releases_nothing": true,
+    "fill_ignores_other_holders": false,
+    "first_checkpoint_call_saves": false,
+    "grad_walks_everything": false,
+    "gradients_for_unreached_inputs": false,
+    "hook_gets_the_gradient_itself": true,
+    "released_at_the_end": false,
+    "rows_made_dense": false
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 485,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_02_only_used_ops
+Failed: 1 of 12 cases:
+case_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64
+1 of 12 cases:
+case_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64
+--- test_05_values_are_independent
+Failed: 2 of 13 cases:
+case_clone_independent [1.1, 7.1: clone does no work, recorded or not.]: AssertionError: allocated 600, work 600
+case_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300
+2 of 13 cases:
+case_clone_independent [1.1, 7.1: clone does no work, recorded or not.]: AssertionError: allocated 600, work 600
+case_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300
+--- test_06_in_place_storage
+Failed: 1 of 11 cases:
+case_held_by_reshape_and_clone [7.1, 7.2: reshape and clone hold the same value, so a change on either side copies once.]: AssertionError: held elsewhere: allocated 0, live 0
+1 of 11 cases:
+case_held_by_reshape_and_clone [7.1, 7.2: reshape and clone hold the same value, so a change on either side copies once.]: AssertionError: held elsewhere: allocated 0, live 0
+--- test_07_what_ops_save
+Failed: 2 of 10 cases:
+case_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 800 for 200 cells
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+2 of 10 cases:
+case_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 800 for 200 cells
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+--- test_08_release_during_call
+Failed: 1 of 10 cases:
+case_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]
+1 of 10 cases:
+case_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]
+--- test_10_higher_order
+Failed: 1 of 13 cases:
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1200 > 0 + 64
+1 of 13 cases:
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1200 > 0 + 64
+--- test_14_random_programs
+Failed: 8 of 8 cases:
+case_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 21 > 9
+case_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 13 ['op', 't10', 'clone', ['t5'], {}]: 8/7.1: clone allocated 320 > 0
+case_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace']: instruction 13 ['op', 't13', 'matmul', ['t12', 't4'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 40 > 28
+case_random_checkpoints [6, 7.6: checkpoints.]: AssertionError: seed 4000, length 40, features ['ckpt', 'hooks']: instruction 7 ['op', 't8', 'matmul', ['t6', 't1'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 41 > 9
+case_random_higher_order [3.9: second order.]: AssertionError: seed 5000, length 35, features ['ckpt', 'second']: instruction 11 ['op', 't8', 'clone', ['t7'], {}]: 8/7.1: clone allocated 400 > 0
+case_random_optimizers [4, 10: optimizers, clip and state dicts.]: AssertionError: seed 6001, length 40, features ['inplace', 'optim']: instruction 30 ['op', 't22', 'matmul', ['t17', 't17'], {'ta': True, 'tb': False}]: 8/7.1: matmul allocated 18 > 17
+case_random_everything_a [1-10: all of the contract on integer values.]: AssertionError: seed 7000, length 70, features ['ckpt', 'hooks', 'inplace', 'optim', 'second']: instruction 22 ['op', 't19', 'matmul', ['t5', 't13'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 440 > 28
+case_random_everything_b [1-10: all of the contract, with inexact ops.]: AssertionError: seed 8000, length 60, features ['ckpt', 'hooks', 'inexact', 'inplace', 'optim', 'second']: instruction 20 ['op', 't15', 'matmul', ['t8', 't8'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 1200 > 408
+8 of 8 cases:
+case_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 21 > 9
+case_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 13 ['op', 't10', 'clone', ['t5'], {}]: 8/7.1: clone allocated 320 > 0
+case_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace']: instruction

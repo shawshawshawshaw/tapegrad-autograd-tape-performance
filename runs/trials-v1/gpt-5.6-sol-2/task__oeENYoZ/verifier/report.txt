@@ -1,0 +1,114 @@
+reward: 0.4942
+code_quality: 14.29
+test_quality: 6.56
+scope: 14.29
+style: 14.29
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_shared_subgraphs
+  passed test_02_only_used_ops
+  passed test_03_handling_order_and_hooks
+  failed test_04_consume_and_failure
+  passed test_05_values_are_independent
+  passed test_06_in_place_storage
+  failed test_07_what_ops_save
+  failed test_08_release_during_call
+  passed test_09_rows_and_slices
+  failed test_10_higher_order
+  passed test_11_checkpoint
+  failed test_12_optimizers
+  passed test_13_depth_and_width
+  failed test_14_random_programs
+
+test_quality:
+{
+  "files": [
+    "tests/test_cost_contract.py"
+  ],
+  "mutants_total": 16,
+  "valid_cases": 7,
+  "invalid_cases": 1,
+  "invalid_names": [
+    "tests.test_cost_contract::test_constant_derivatives_remain_differentiable_to_any_order"
+  ],
+  "reference_output": ".......F                                                                 [100%]\n=================================== FAILURES ===================================\n_________ test_constant_derivatives_remain_differentiable_to_any_order _________\n\n    def test_constant_derivatives_remain_differentiable_to_any_order() -> None:\n        x = Tensor(2.0, requires_grad=True)\n        (first,) = grad(x * x, x, create_graph=True)\n        assert first is not None\n        (second,) = grad(first, x, create_graph=True)\n        assert second is not None\n>       (third,) = grad(second, x)\n\ntests/test_cost_contract.py:130: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \ntapegrad/engine.py:262: in grad\n    _check_outputs(output_list, seeds)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\noutputs = [Tensor(2.0)], seeds = [None]\n\n    def _check_outputs(outputs: Sequence[Tensor], seeds: Sequence[Tensor | None]) -> None:\n        for output, seed in zip(outputs, seeds, strict=True):\n            if not output.requires_grad:\n>               raise GradError(\"an output does not require a gradient\")\nE               tapegrad.graph.GradError: an output does not require a gradient\n\ntapegrad/engine.py:222: GradError\n------ generated xml file: /tmp/grade-eb3lu4gb/junit-97oi6h5x/result.xml -------\n=========================== short test summary info ============================\nFAILED tests/test_cost_contract.py::test_constant_derivatives_remain_differentiable_to_any_order\n1 failed, 7 passed in 0.70s\n",
+  "fails_on_original": true,
+  "mutants_killed": {
+    "accumulates_into_shared_value": false,
+    "adam_counts_skipped_steps": false,
+    "added_grad_loses_history": false,
+    "always_copies_before_writing": true,
+    "both_factors_saved": false,
+    "checkpoint_runs_past_captured": false,
+    "clip_scales_other_holders": false,
+    "consumed_op_noticed_late": false,
+    "failed_call_releases_nothing": false,
+    "fill_ignores_other_holders": true,
+    "first_checkpoint_call_saves": false,
+    "grad_walks_everything": false,
+    "gradients_for_unreached_inputs": false,
+    "hook_gets_the_gradient_itself": false,
+    "released_at_the_end": false,
+    "rows_made_dense": true
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 652,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_04_consume_and_failure
+Failed: 1 of 11 cases:
+case_release_before_next_tensor [7.4, 9.3: a consumed op releases what it saved before the next tensor is handled.]: AssertionError: [3002]
+1 of 11 cases:
+case_release_before_next_tensor [7.4, 9.3: a consumed op releases what it saved before the next tensor is handled.]: AssertionError: [3002]
+--- test_07_what_ops_save
+Failed: 1 of 10 cases:
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+1 of 10 cases:
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+--- test_08_release_during_call
+Failed: 3 of 10 cases:
+case_release_step_by_step [9.3, 7.4: while hooks run, only unreleased saves and pending gradients are held.]: AssertionError: at tensor 7: live 2002 > 1929
+case_matmul_chain_release [9.3, 7.4: saved factors go as soon as their product has been differentiated.]: AssertionError: [1202]
+case_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]
+3 of 10 cases:
+case_release_step_by_step [9.3, 7.4: while hooks run, only unreleased saves and pending gradients are held.]: AssertionError: at tensor 7: live 2002 > 1929
+case_matmul_chain_release [9.3, 7.4: saved factors go as soon as their product has been differentiated.]: AssertionError: [1202]
+case_replaced_gradient_not_kept [9.3, 3.5: once a hook has replaced a gradient, only the replacement is pending.]: AssertionError: [1502]
+--- test_10_higher_order
+Failed: 2 of 13 cases:
+case_create_graph_cost_and_release [9.2, 7.4: with create_graph rows include their input; dropping the gradient frees it.]: AssertionError: allocated 20793 > 4*4917+64
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1505 > 0 + 64
+2 of 13 cases:
+case_create_graph_cost_and_release [9.2, 7.4: with create_graph rows include their input; dropping the gradient frees it.]: AssertionError: allocated 20793 > 4*4917+64
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1505 > 0 + 64
+--- test_12_optimizers
+Failed: 1 of 13 cases:
+case_step_storage_and_work [10, 7.2: at most 16P+64 work, 2L+64 temporary cells; only new states stay.]: AssertionError: 3000
+1 of 13 cases:
+case_step_storage_and_work [10, 7.2: at most 16P+64 work, 2L+64 temporary cells; only new states stay.]: AssertionError: 3000
+--- test_14_random_programs
+Failed: 1 of 8 cases:
+case_random_optimizers [4, 10: optimizers, clip and state dicts.]: AssertionError: seed 6002, length 40, features ['inplace', 'optim']: instruction 30 ['grad', ['t17', 't17'], ['t5', 't18'], ['t24', 't25'], True, True, ['g22', 'g23']]: 9.2: allocated 300 > 4*0+64
+1 of 8 cases:
+case_random_optimizers [4, 10: optimizers, clip and state dicts.]: AssertionError: seed 6002, length 40, features ['inplace', 'optim']: instruction 30 ['grad', ['t17', 't17'], ['t5', 't18'], ['t24', 't25'], True, True, ['g22', 'g23']]: 9.2: allocated 300 > 4*0+64

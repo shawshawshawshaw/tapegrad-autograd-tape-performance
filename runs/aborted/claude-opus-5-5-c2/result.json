@@ -1,0 +1,80 @@
+{
+    "schema_version": 1,
+    "id": "bd3b51d6-80ad-4667-8864-dec4c48af7e7",
+    "started_at": "2026-12-28T11:50:31.061999",
+    "updated_at": "2026-12-28T11:51:56.232799",
+    "finished_at": "2026-12-28T11:51:56.232799",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 1,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "host-cli__claude-opus-5-5__adhoc": {
+                "n_trials": 1,
+                "n_errors": 1,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 0.0,
+                        "resolved": 0.0,
+                        "reward": 0.0,
+                        "scope": 0.0,
+                        "style": 0.0,
+                        "test_quality": 0.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "0.0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "code_quality": {
+                        "0.0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "test_quality": {
+                        "0.0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "scope": {
+                        "0.0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "style": {
+                        "0.0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__yMsSRnh"
+                        ]
+                    },
+                    "resolved": {
+                        "0": [
+                            "task__yMsSRnh"
+                        ]
+                    }
+                },
+                "exception_stats": {
+                    "RuntimeError": [
+                        "task__yMsSRnh"
+                    ]
+                }
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

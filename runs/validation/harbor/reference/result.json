@@ -1,0 +1,76 @@
+{
+    "schema_version": 1,
+    "id": "0a23721f-168d-45bb-a8e1-6a59fb0dab72",
+    "started_at": "2026-12-28T19:07:15.057685",
+    "updated_at": "2026-12-28T19:08:14.693773",
+    "finished_at": "2026-12-28T19:08:14.693773",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "oracle__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "blocked": 0.0,
+                        "code_quality": 25.0,
+                        "resolved": 1.0,
+                        "reward": 1.0,
+                        "scope": 25.0,
+                        "style": 25.0,
+                        "test_quality": 25.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "code_quality": {
+                        "25.0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "test_quality": {
+                        "25.0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "scope": {
+                        "25.0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "style": {
+                        "25.0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "blocked": {
+                        "0": [
+                            "task__V46kNsV"
+                        ]
+                    },
+                    "resolved": {
+                        "1": [
+                            "task__V46kNsV"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}

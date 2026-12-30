@@ -1,0 +1,1622 @@
+diff -ruN -x target -x __pycache__ /tmp/.app_before/README.md /app/README.md
+--- /tmp/.app_before/README.md	2026-12-29 08:07:55.577976003 +0000
++++ /app/README.md	2026-12-29 08:27:42.346402010 +0000
+@@ -16,7 +16,7 @@
+ |---|---|
+ | `docs/CONTRACT.md` | what the framework computes and what that may cost |
+ | `tapegrad/` | the package |
+-| `tests/` | tests of the basic behaviour |
++| `tests/` | behaviour, device cost, storage lifetime, and depth regressions |
+ 
+ ```console
+ $ python -m tapegrad shared --layers 4      # one training step of a residual net, with its cost
+@@ -24,3 +24,13 @@
+ $ python -m pytest -q
+ $ ruff check . && ruff format --check . && mypy
+ ```
++
++Values share storage until a writer needs an independent copy. Graph edges keep tensor identities
++separately from the values needed by each derivative. Consuming an op releases those saved values
++and its input references immediately; dropping long histories uses an iterative release queue.
++
++Differentiation preflights the graph, then handles each reached tensor once in reverse creation
++order. Contributions accumulate into one pending gradient per tensor; row selections accumulate
++directly into the selected rows. Higher derivatives use recorded tensor operations. Checkpoints
++replay their function, and optimizers reuse state storage with at most two parameter-sized scratch
++buffers at a time.
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/checkpoint.py /app/tapegrad/checkpoint.py
+--- /tmp/.app_before/tapegrad/checkpoint.py	2026-12-29 08:07:55.578976003 +0000
++++ /app/tapegrad/checkpoint.py	2026-12-29 08:16:13.971549011 +0000
+@@ -18,7 +18,7 @@
+ 
+ def _argument(tensor: Tensor) -> Tensor:
+     """A new tensor with the value of an argument, for a call of the function."""
+-    return Tensor._wrap(tensor.detach()._buffer, Meta(tensor.requires_grad))
++    return tensor._share(Meta(tensor.requires_grad))
+ 
+ 
+ def checkpoint(fn: Callable[..., Tensor], *args: Tensor) -> Tensor:
+@@ -28,9 +28,20 @@
+     if not is_recording():
+         return _call(fn, [a.detach() for a in args]).detach()
+     start = next_serial()
+-    with collecting(start) as captured:
+-        result = _call(fn, [_argument(a) for a in args])
+-    return ops.record(result._buffer, [*args, *captured.values()], _rule(fn, len(args)), once=True)
++    previous = state.saving
++    state.saving = False
++    try:
++        with collecting(start) as captured:
++            result = _call(fn, [_argument(a) for a in args])
++    finally:
++        state.saving = previous
++    return ops.record(
++        result,
++        [*args, *captured.values()],
++        _rule(fn, len(args)),
++        once=True,
++        saved=tuple(range(len(args))),
++    )
+ 
+ 
+ def _rule(fn: Callable[..., Tensor], count: int) -> Rule:
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/engine.py /app/tapegrad/engine.py
+--- /tmp/.app_before/tapegrad/engine.py	2026-12-29 08:07:55.579976003 +0000
++++ /app/tapegrad/engine.py	2026-12-29 08:27:42.288402010 +0000
+@@ -5,7 +5,7 @@
+ from collections.abc import Callable, Sequence
+ 
+ from tapegrad import device, ops
+-from tapegrad.graph import GradError, Meta, Node, recording
++from tapegrad.graph import GradError, Meta, Node, Route, differentiating, recording
+ from tapegrad.tensor import Tensor
+ 
+ 
+@@ -14,12 +14,7 @@
+ 
+ 
+ class _Call:
+-    """One call of ``backward`` or ``grad``.
+-
+-    ``targets`` are the serials whose gradients are wanted; ``None`` means all reached leaves and
+-    retained tensors, as for ``backward``. The call does not go above a tensor for which ``stop``
+-    is true.
+-    """
++    """Preflight topology once, then pass complete gradients in reverse creation order."""
+ 
+     def __init__(
+         self,
+@@ -33,119 +28,137 @@
+         self.create_graph = create_graph
+         self.stop = stop
+         self.tensors: dict[int, tuple[Meta, tuple[int, ...]]] = {}
+-        self.users: dict[int, list[tuple[Meta, int]]] = {}  # which results use it, as which input
+         self.reached: set[int] = set()
+         self.used: dict[int, Node] = {}
+-        self.seeds: dict[int, list[Tensor]] = {}
+-        self.replaced: dict[int, Tensor] = {}  # gradients that went through hooks
+-        self.passed_on: dict[int, Sequence[Tensor | None]] = {}
++        self.pending: dict[int, Tensor] = {}
+         self.kept: dict[int, tuple[Meta, Tensor]] = {}
+ 
+-    # -- finding the graph -----------------------------------------------------------------------
+-
+-    def _visit(self, tensor: Tensor) -> None:
+-        meta = tensor._meta
+-        if meta.serial in self.tensors:
+-            return
+-        self.tensors[meta.serial] = (meta, tensor.shape)
+-        if meta.node is None or self.stop(meta):
+-            return
+-        for index, source in enumerate(meta.node.inputs):
+-            if source.requires_grad:
+-                self.users.setdefault(source._meta.serial, []).append((meta, index))
+-                self._visit(source)
+-
+     def discover(self, outputs: Sequence[Tensor]) -> None:
+-        """Find the reached tensors and the used ops; raises before anything has been changed."""
+-        for output in outputs:
+-            self._visit(output)
+-        for serial in sorted(self.tensors):
+-            meta, _ = self.tensors[serial]
+-            node = None if self.stop(meta) else meta.node
+-            sources = [] if node is None else [t._meta.serial for t in node.inputs if t.requires_grad]
+-            leads = any(source in self.reached for source in sources)
++        def relevant(route: Route) -> bool:
++            return self.targets is None or any(route.index.contains(t) for t in self.targets)
++
++        todo = [o for o in outputs if relevant(o._meta.route)]
++        stopped = set()
++        while todo:
++            tensor = todo.pop()
++            meta = tensor._meta
++            if meta.serial in self.tensors:
++                continue
++            self.tensors[meta.serial] = (meta, tensor.shape)
++            if self.stop(meta):
++                stopped.add(meta.serial)
++            elif meta.node is not None:
++                todo.extend(t for t in meta.node.inputs if t.requires_grad and relevant(t._meta.route))
++        routes = {}
++        queue = [o._meta.route for o in outputs if relevant(o._meta.route)]
++        while queue:
++            route = queue.pop()
++            if route.serial in routes:
++                continue
++            routes[route.serial] = route
++            if route.serial not in stopped:
++                queue.extend(p for p in route.parents if relevant(p))
++        used_serials = []
++        for serial in sorted(routes):
++            route = routes[serial]
++            leads = serial not in stopped and any(p.serial in self.reached for p in route.parents)
+             if self.targets is None or serial in self.targets or leads:
+                 self.reached.add(serial)
+-            if node is not None and leads:
+-                if node.consumed:
++            if leads:
++                if route.consumed:
+                     raise GradError("the graph has been consumed; pass retain_graph=True to use it again")
+-                self.used[serial] = node
+-
+-    # -- gradients -------------------------------------------------------------------------------
+-
+-    def _gradient(self, meta: Meta) -> Tensor:
+-        """The sum of the seeds of a tensor and of what the ops that use it pass on."""
+-        if meta.serial in self.replaced:
+-            return self.replaced[meta.serial]
+-        _, shape = self.tensors[meta.serial]
+-        total = Tensor._wrap(device.full(shape, 0.0))
+-        for seed in self.seeds.get(meta.serial, []):
+-            total = ops.add(total, seed)
+-        for user, index in self.users.get(meta.serial, []):
+-            if user.serial in self.used:
+-                contribution = self._contributions(user)[index]
+-                assert contribution is not None
+-                total = ops.add(total, contribution)
+-        return total
+-
+-    def _contributions(self, meta: Meta) -> Sequence[Tensor | None]:
+-        """What the op with this result passes on to each of its inputs."""
+-        if meta.serial in self.passed_on:
+-            return self.passed_on[meta.serial]
+-        node = self.used[meta.serial]
+-        result = Tensor._wrap(node.result._buffer, meta)
+-        needed = [t._meta.serial in self.reached for t in node.inputs]
+-        contributions = node.rule(node.inputs, result, self._gradient(meta), needed, self.retain_graph)
+-        if node.once:
+-            self.passed_on[meta.serial] = contributions
+-        return contributions
+-
+-    def _run_hooks(self, meta: Meta, gradient: Tensor) -> Tensor:
+-        for hook in list(meta.hooks.values()):
+-            replacement = hook(gradient._copy())
+-            if replacement is None:
+-                continue
+-            if not isinstance(replacement, Tensor):
+-                raise TypeError("a hook must return a tensor or None")
+-            if replacement.shape != gradient.shape:
+-                raise ValueError(f"a hook returned shape {replacement.shape} for {gradient.shape}")
+-            gradient = self._own(replacement)
+-        return gradient
++                used_serials.append(serial)
++        for serial in used_serials:
++            meta, _ = self.tensors[serial]
++            assert meta.node is not None
++            self.used[serial] = meta.node
+ 
+     def _own(self, tensor: Tensor) -> Tensor:
+-        """A new tensor with this value, connected to it if gradients are to be differentiated."""
+         return ops.clone(tensor) if self.create_graph else tensor.detach()
+ 
++    def _add(self, serial: int, gradient: Tensor) -> None:
++        old = self.pending.get(serial)
++        if old is None:
++            self.pending[serial] = self._own(gradient)
++        elif self.create_graph:
++            self.pending[serial] = ops.add(old, gradient)
++        else:
++            device.add_scaled(old._writable(), gradient._buffer)
++
+     def run(self, seeds: Sequence[tuple[Tensor, Tensor | None]], hooks: bool = True) -> None:
+-        """Handle the reached tensors, the newest first, and keep the gradients that are wanted."""
+         try:
+             for output, seed in seeds:
++                if output._meta.serial not in self.reached:
++                    continue
+                 if seed is None:
+                     seed = Tensor._wrap(device.full(output.shape, 1.0))
+-                self.seeds.setdefault(output._meta.serial, []).append(self._own(seed))
++                self._add(output._meta.serial, seed)
++            # Seeds are now owned by pending; do not extend a temporary's lifetime.
++            seed = None
+             for serial in sorted(self.reached, reverse=True):
+-                meta, _ = self.tensors[serial]
+-                if hooks and meta.hooks:
+-                    self.replaced[serial] = self._run_hooks(meta, self._gradient(meta))
+-                if serial in self.used and self.used[serial].once:
+-                    self._contributions(meta)
++                meta, shape = self.tensors[serial]
++                gradient = self.pending.pop(serial, None)
++                if gradient is None:
++                    gradient = ops.zeros(shape)
++                if hooks:
++                    for hook in list(meta.hooks.values()):
++                        replacement = hook(gradient._copy())
++                        if replacement is not None:
++                            if not isinstance(replacement, Tensor):
++                                raise TypeError("a hook must return a tensor or None")
++                            if replacement.shape != gradient.shape:
++                                raise ValueError("a hook returned a gradient of another shape")
++                            gradient = self._own(replacement)
++                        del replacement
+                 wanted = meta.node is None or meta.retain if self.targets is None else serial in self.targets
+                 if wanted:
+-                    self.kept[serial] = (meta, self._gradient(meta))
++                    self.kept[serial] = (meta, gradient)
++                node = self.used.get(serial)
++                if node is not None:
++                    needed = [t.requires_grad and t._meta.serial in self.reached for t in node.inputs]
++                    if node.rows is not None and not self.create_graph:
++                        source = node.inputs[0]
++                        key = source._meta.serial
++                        if needed[0]:
++                            if key not in self.pending:
++                                self.pending[key] = ops.zeros(source.shape)
++                            device.add_rows(self.pending[key]._writable(), node.rows, gradient._buffer)
++                    else:
++                        assert node.result is not None and node.rule is not None
++                        result = node.result._share(meta)
++                        contributions = node.rule(node.inputs, result, gradient, needed, self.retain_graph)
++                        for source, contribution, need in zip(
++                            node.inputs, contributions, needed, strict=True
++                        ):
++                            if need:
++                                assert contribution is not None
++                                self._add(source._meta.serial, contribution)
++                        del contributions, result
++                        contribution = None
++                        source = None
++                    if not self.retain_graph:
++                        meta.route.consumed = True
++                        node.release()
++                del gradient
+         finally:
+             if not self.retain_graph:
+-                for node in self.used.values():
+-                    node.consumed = True
+-
+-    # -- results ---------------------------------------------------------------------------------
++                for serial, node in self.used.items():
++                    self.tensors[serial][0].route.consumed = True
++                    node.release()
+ 
+     def write_grads(self) -> None:
+-        """Add the kept gradients to the ``grad`` of their tensors."""
+         for meta, gradient in self.kept.values():
++            if not meta.refs:
++                continue
+             if meta.grad is None:
+                 meta.grad = self._own(gradient)
+-            else:
++            elif self.create_graph:
+                 meta.grad = ops.add(meta.grad, gradient)
++            else:
++                old = meta.grad
++                device.add_scaled(old._writable(), gradient._buffer)
++                meta.grad = old.detach()
++                del old
+ 
+     def gradient_of(self, tensor: Tensor) -> Tensor | None:
+         entry = self.kept.get(tensor._meta.serial)
+@@ -165,6 +178,7 @@
+             raise ValueError(f"gradient of shape {seed.shape} for an output of shape {output.shape}")
+ 
+ 
++@differentiating()
+ def backward(output: Tensor, gradient: Tensor | None, retain_graph: bool | None, create_graph: bool) -> None:
+     _check_outputs([output], [gradient])
+     call = _Call(None, create_graph if retain_graph is None else retain_graph, create_graph)
+@@ -174,6 +188,7 @@
+         call.write_grads()
+ 
+ 
++@differentiating()
+ def grad(
+     outputs: Tensor | Sequence[Tensor],
+     inputs: Tensor | Sequence[Tensor],
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/graph.py /app/tapegrad/graph.py
+--- /tmp/.app_before/tapegrad/graph.py	2026-12-29 08:07:55.580976003 +0000
++++ /app/tapegrad/graph.py	2026-12-29 08:21:59.446817004 +0000
+@@ -1,9 +1,10 @@
+-"""Graph bookkeeping: tensor identities, op nodes and the recording switches."""
++"""Graph identities, recording switches, and acyclic op ownership."""
+ 
+ from __future__ import annotations
+ 
+ import contextlib
+ import itertools
++import weakref
+ from collections.abc import Callable, Iterator, Sequence
+ from typing import TYPE_CHECKING
+ 
+@@ -19,44 +20,237 @@
+ 
+ 
+ def next_serial() -> int:
+-    """A number larger than all handed out before; it gives tensors their creation order."""
+     return next(_serials)
+ 
+ 
+ Hook = Callable[["Tensor"], "Tensor | None"]
+-# rule(inputs, result, gradient, needed per input, retain_graph) -> one contribution per input
+ Rule = Callable[["Sequence[Tensor]", "Tensor", "Tensor", Sequence[bool], bool], "Sequence[Tensor | None]"]
+ 
+ 
+-class Meta:
+-    """The identity of a tensor: everything about it except its value."""
++class _Index:
++    """Persistent radix set of identities; adding a chain shares all unchanged branches."""
++
++    __slots__ = ("left", "level", "right")
++
++    def __init__(self, level: int, left: _Index | None = None, right: _Index | None = None) -> None:
++        self.level, self.left, self.right = level, left, right
++
++    def contains(self, serial: int) -> bool:
++        node: _Index | None = self
++        if serial.bit_length() > self.level:
++            return False
++        while node is not None and node.level:
++            node = node.right if serial & (1 << (node.level - 1)) else node.left
++        return node is not None
++
++
++_unit = _Index(0)
++
++
++def _singleton(serial: int) -> _Index:
++    node = _unit
++    for bit in range(serial.bit_length()):
++        node = _Index(bit + 1, None, node) if serial & (1 << bit) else _Index(bit + 1, node)
++    return node
++
++
++def _union(a: _Index | None, b: _Index | None) -> _Index | None:
++    if a is None or a is b:
++        return b
++    if b is None:
++        return a
++    while a.level < b.level:
++        a = _Index(a.level + 1, a)
++    while b.level < a.level:
++        b = _Index(b.level + 1, b)
++    if not a.level:
++        return a
++    left, right = _union(a.left, b.left), _union(a.right, b.right)
++    if left is a.left and right is a.right:
++        return a
++    if left is b.left and right is b.right:
++        return b
++    return _Index(a.level, left, right)
++
++
++class Route:
++    """Value-free topology survives consumption for atomic preflight checks."""
++
++    def __init__(self, serial: int) -> None:
++        self.serial = serial
++        self.index = _singleton(serial)
++        self.parents: list[Route] = []
++        self.consumed = False
++
++    def connect(self, parents: Sequence[Route]) -> None:
++        self.parents = list(parents)
++        for parent in parents:
++            merged = _union(self.index, parent.index)
++            assert merged is not None
++            self.index = merged
++
++    def __del__(self) -> None:
++        global _draining
++        _routes.append(self.parents)
++        self.parents = []
++        if not _draining:
++            _draining = True
++            _drain()
++            _draining = False
+ 
+-    __slots__ = ("grad", "hooks", "node", "requires_grad", "retain", "serial")
++
++class Meta:
++    __slots__ = (
++        "__weakref__",
++        "_grad",
++        "candidate",
++        "hooks",
++        "node",
++        "refs",
++        "requires_grad",
++        "retain",
++        "route",
++        "serial",
++    )
+ 
+     def __init__(self, requires_grad: bool = False, node: Node | None = None) -> None:
+         self.serial = next_serial()
++        self.route = Route(self.serial)
+         self.requires_grad = requires_grad
+         self.node = node
+-        self.grad: Tensor | None = None
++        self._grad: Tensor | None = None
++        self.refs = 0
++        self.candidate = False
+         self.hooks: dict[int, Hook] = {}
+         self.retain = False
+ 
++    @property
++    def grad(self) -> Tensor | None:
++        return self._grad
++
++    @grad.setter
++    def grad(self, value: Tensor | None) -> None:
++        self._grad = value
++        if value is not None:
++            todo = [self, value._meta]
++            while todo:
++                meta = todo.pop()
++                if meta.candidate:
++                    continue
++                meta.candidate = True
++                todo.extend(_children(meta))
++
++
++def _children(meta: Meta) -> list[Meta]:
++    children: list[Meta] = []
++    if meta.node is not None:
++        children.extend(t._meta for t in meta.node.inputs)
++        if meta.node.result is not None:
++            children.append(meta.node.result._meta)
++    if meta.grad is not None:
++        children.append(meta.grad._meta)
++    return children
++
++
++_collecting = False
++
++
++def collect_grad_cycle(start: Meta) -> None:
++    """Trial deletion of gradient ownership cycles, using explicit tensor references.
++
++    Ordinary histories are DAGs. A stored differentiable gradient adds a backwards ownership
++    edge. Tensor wrappers count the external and internal references, so the component can be
++    released as soon as its last external wrapper disappears, without Python's cyclic GC.
++    """
++    if not start.candidate:
++        return
++    if state.active:
++        state.pending.add(weakref.ref(start))
++    else:
++        _collect_cycles([start])
++
++
++def _collect_cycles(starts: Sequence[Meta]) -> None:
++    global _collecting
++    if _collecting:
++        return
++    _collecting = True
++    try:
++        metas: dict[int, Meta] = {}
++        edges: dict[int, list[Meta]] = {}
++        incoming: dict[int, int] = {}
++        todo = list(starts)
++        while todo:
++            meta = todo.pop()
++            if meta.serial in metas:
++                continue
++            metas[meta.serial] = meta
++            children = _children(meta)
++            edges[meta.serial] = children
++            for child in children:
++                incoming[child.serial] = incoming.get(child.serial, 0) + 1
++            todo.extend(children)
++        todo = [m for s, m in metas.items() if m.refs > incoming.get(s, 0)]
++        protected = set()
++        while todo:
++            meta = todo.pop()
++            if meta.serial not in protected:
++                protected.add(meta.serial)
++                todo.extend(edges[meta.serial])
++        for serial, meta in metas.items():
++            if serial not in protected:
++                meta._grad = None
++                meta.node = None
++    finally:
++        _collecting = False
+ 
+-class Node:
+-    """A recorded op: its inputs and its result with the values they had, and its rule."""
+ 
+-    __slots__ = ("consumed", "inputs", "once", "result", "rule")
++_discard: list[list[Tensor]] = []
++_draining = False
++_routes: list[list[Route]] = []
++
++
++def _drain() -> None:
++    while _discard or _routes:
++        if _discard:
++            tensors = _discard.pop()
++            while tensors:
++                tensors.pop()
++        if _routes:
++            routes = _routes.pop()
++            while routes:
++                routes.pop()
++
++
++class Node:
++    __slots__ = ("consumed", "inputs", "result", "rows", "rule")
+ 
+     def __init__(self, inputs: Sequence[Tensor], result: Tensor, rule: Rule, once: bool = False) -> None:
+         self.inputs = list(inputs)
+-        self.result = result
+-        self.rule = rule
+-        self.once = once  # the rule may run only once per call
++        self.result: Tensor | None = result
++        self.rule: Rule | None = rule
++        self.rows: Sequence[int] | None = None
+         self.consumed = False
+ 
++    def release(self) -> None:
++        self.consumed = True
++        self.inputs = []
++        self.result = None
++        self.rule = None
++
++    def __del__(self) -> None:
++        # Flatten reference-count destruction of arbitrarily deep DAGs.
++        global _draining
++        _discard.append(self.inputs)
++        self.inputs = []
++        if not _draining:
++            _draining = True
++            _drain()
++            _draining = False
++
+ 
+ class HookHandle:
+-    """Returned by ``register_hook``."""
++    """Returned by register_hook."""
+ 
+     def __init__(self, hooks: dict[int, Hook], key: int) -> None:
+         self._hooks = hooks
+@@ -68,8 +262,10 @@
+ 
+ class _State:
+     def __init__(self) -> None:
++        self.active = 0
++        self.pending: set[weakref.ReferenceType[Meta]] = set()
+         self.recording = True
+-        # (first serial inside, tensors from before it that recorded ops have used)
++        self.saving = True
+         self.collectors: list[tuple[int, dict[int, Tensor]]] = []
+ 
+     def note(self, inputs: Sequence[Tensor]) -> None:
+@@ -83,6 +279,19 @@
+ 
+ 
+ @contextlib.contextmanager
++def differentiating() -> Iterator[None]:
++    state.active += 1
++    try:
++        yield
++    finally:
++        state.active -= 1
++        if not state.active:
++            pending = state.pending
++            state.pending = set()
++            _collect_cycles([meta for ref in pending if (meta := ref()) is not None])
++
++
++@contextlib.contextmanager
+ def recording(enabled: bool) -> Iterator[None]:
+     previous = state.recording
+     state.recording = enabled
+@@ -94,7 +303,6 @@
+ 
+ @contextlib.contextmanager
+ def collecting(start: int) -> Iterator[dict[int, Tensor]]:
+-    """Collect the tensors older than ``start`` that ops recorded in the block use."""
+     captured: dict[int, Tensor] = {}
+     state.collectors.append((start, captured))
+     try:
+@@ -104,12 +312,10 @@
+ 
+ 
+ def no_grad() -> contextlib.AbstractContextManager[None]:
+-    """Turn recording off for the duration of a ``with`` block."""
+     return recording(False)
+ 
+ 
+ def enable_grad() -> contextlib.AbstractContextManager[None]:
+-    """Turn recording on for the duration of a ``with`` block."""
+     return recording(True)
+ 
+ 
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/ops.py /app/tapegrad/ops.py
+--- /tmp/.app_before/tapegrad/ops.py	2026-12-29 08:07:55.580976003 +0000
++++ /app/tapegrad/ops.py	2026-12-29 08:25:39.820834009 +0000
+@@ -11,19 +11,16 @@
+ import numbers
+ import operator
+ from collections.abc import Sequence
+-from typing import TYPE_CHECKING, Any
++from typing import Any, TypeGuard
+ 
+ from tapegrad import device
+ from tapegrad.graph import Meta, Node, Rule, state
+ from tapegrad.tensor import Tensor
+ 
+-if TYPE_CHECKING:
+-    from typing_extensions import TypeIs
+-
+ Shape = tuple[int, ...]
+ 
+ 
+-def is_number(x: object) -> TypeIs[float]:
++def is_number(x: object) -> TypeGuard[float]:
+     return isinstance(x, numbers.Real)
+ 
+ 
+@@ -31,15 +28,29 @@
+     return isinstance(x, Tensor | numbers.Real)
+ 
+ 
+-def record(buffer: device.Buffer, inputs: Sequence[Tensor], rule: Rule, once: bool = False) -> Tensor:
+-    """Wrap the value of an op, adding it to the graph if recording is on and an input needs a gradient."""
++def record(
++    buffer: device.Buffer | Tensor,
++    inputs: Sequence[Tensor],
++    rule: Rule,
++    once: bool = False,
++    saved: Sequence[int] = (),
++    result: bool = False,
++) -> Tensor:
++    """Record identities separately from the minimal saved values."""
++    value = buffer._share() if isinstance(buffer, Tensor) else Tensor._wrap(buffer)
+     if not (state.recording and any(x.requires_grad for x in inputs)):
+-        return Tensor._wrap(buffer)
++        return value
+     state.note(inputs)
+-    # The node keeps copies: inputs may be changed in place later on.
+-    saved = [x._copy() for x in inputs]
+-    node = Node(saved, Tensor._wrap(device.copy(buffer)), rule, once)
+-    return Tensor._wrap(buffer, Meta(True, node))
++    sources = [x._share(x._meta, state.saving and j in saved) for j, x in enumerate(inputs)]
++    node = Node(sources, value._share(value=state.saving and result), rule, once)
++    if not state.saving:
++        node.rule = None
++    meta = Meta(True, node)
++    meta.route.connect([x._meta.route for x in inputs if x.requires_grad])
++    value._meta.refs -= 1
++    value._meta = meta
++    meta.refs += 1
++    return value
+ 
+ 
+ def zeros(shape: Shape) -> Tensor:
+@@ -47,7 +58,7 @@
+ 
+ 
+ def _operand(x: Tensor | float) -> Tensor:
+-    return x if isinstance(x, Tensor) else Tensor._wrap(device.full((), float(x)))
++    return x if isinstance(x, Tensor) else Tensor._literal(float(x))
+ 
+ 
+ # -- broadcasting ------------------------------------------------------------------------------
+@@ -55,11 +66,15 @@
+ 
+ def unbroadcast(x: Tensor, shape: Shape) -> Tensor:
+     """Sum ``x`` down to ``shape``."""
++    if x.shape == shape:
++        return x
+     return record(device.reduce_to(x._buffer, shape), [x], lambda i, y, g, *_: [expand(g, i[0].shape)])
+ 
+ 
+ def expand(x: Tensor, shape: Shape) -> Tensor:
+     """Broadcast ``x`` to ``shape``."""
++    if x.shape == shape:
++        return x
+     return record(device.expand(x._buffer, shape), [x], lambda i, y, g, *_: [unbroadcast(g, i[0].shape)])
+ 
+ 
+@@ -73,32 +88,60 @@
+         i: Sequence[Tensor], out: Tensor, g: Tensor, needed: Sequence[bool], retain: bool
+     ) -> Sequence[Tensor | None]:
+         full = rule(i, out, g, needed, retain)
+-        return [None if c is None else unbroadcast(c, t.shape) for c, t in zip(full, i, strict=True)]
+-
+-    return record(device.binary(name, x._buffer, y._buffer), [x, y], reduced)
++        return [
++            None if c is None or not need else unbroadcast(c, t.shape)
++            for c, t, need in zip(full, i, needed, strict=True)
++        ]
++
++    saved = set()
++    if name in ("mul", "div"):
++        if x.requires_grad:
++            saved.add(1)
++        if y.requires_grad:
++            saved.add(0 if name == "mul" else 1)
++    return record(
++        device.binary(name, x._data, y._data),
++        [x, y],
++        reduced,
++        saved=tuple(saved),
++        result=name == "div" and y.requires_grad,
++    )
+ 
+ 
+ def add(a: Tensor | float, b: Tensor | float) -> Tensor:
+-    return _binary("add", a, b, lambda i, y, g, *_: [g, g])
++    return _binary("add", a, b, lambda i, y, g, n, _: [g if n[0] else None, g if n[1] else None])
+ 
+ 
+ def sub(a: Tensor | float, b: Tensor | float) -> Tensor:
+-    return _binary("sub", a, b, lambda i, y, g, *_: [g, neg(g)])
++    return _binary("sub", a, b, lambda i, y, g, n, _: [g if n[0] else None, neg(g) if n[1] else None])
+ 
+ 
+ def mul(a: Tensor | float, b: Tensor | float) -> Tensor:
+-    return _binary("mul", a, b, lambda i, y, g, *_: [mul(g, i[1]), mul(g, i[0])])
++    return _binary(
++        "mul", a, b, lambda i, y, g, n, _: [mul(g, i[1]) if n[0] else None, mul(g, i[0]) if n[1] else None]
++    )
+ 
+ 
+ def div(a: Tensor | float, b: Tensor | float) -> Tensor:
+-    return _binary("div", a, b, lambda i, y, g, *_: [div(g, i[1]), neg(div(mul(g, y), i[1]))])
++    return _binary(
++        "div",
++        a,
++        b,
++        lambda i, y, g, n, _: [div(g, i[1]) if n[0] else None, neg(div(mul(g, y), i[1])) if n[1] else None],
++    )
+ 
+ 
+ # -- element-wise ------------------------------------------------------------------------------
+ 
+ 
+ def _unary(name: str, x: Tensor, rule: Rule) -> Tensor:
+-    return record(device.unary(name, x._buffer), [x], rule)
++    return record(
++        device.unary(name, x._buffer),
++        [x],
++        rule,
++        saved=(0,) if name == "log" else (),
++        result=name in ("exp", "sqrt", "tanh", "relu"),
++    )
+ 
+ 
+ def neg(x: Tensor) -> Tensor:
+@@ -126,25 +169,40 @@
+ 
+ 
+ def relu(x: Tensor) -> Tensor:
+-    return _unary("relu", x, lambda i, y, g, *_: [mul(g, _positive(i[0]))])
++    return _unary("relu", x, lambda i, y, g, *_: [mul(g, _positive(y))])
+ 
+ 
+ def logsumexp(x: Tensor) -> Tensor:
+-    return record(device.logsumexp(x._buffer), [x], lambda i, y, g, *_: [mul(g, exp(sub(i[0], y)))])
++    return record(
++        device.logsumexp(x._buffer),
++        [x],
++        lambda i, y, g, *_: [mul(g, exp(sub(i[0], y)))],
++        saved=(0,),
++        result=True,
++    )
+ 
+ 
+ # -- matrices ----------------------------------------------------------------------------------
+ 
+ 
+ def matmul(a: Tensor, b: Tensor, transpose_a: bool = False, transpose_b: bool = False) -> Tensor:
+-    if transpose_a:
+-        return matmul(transpose(a), b, False, transpose_b)
+-    if transpose_b:
+-        return matmul(a, transpose(b))
++    def rule(
++        i: Sequence[Tensor], y: Tensor, g: Tensor, n: Sequence[bool], r: bool
++    ) -> Sequence[Tensor | None]:
++        left = right = None
++        if n[0]:
++            left = (
++                matmul(i[1], g, transpose_b, True) if transpose_a else matmul(g, i[1], False, not transpose_b)
++            )
++        if n[1]:
++            right = matmul(g, i[0], True, transpose_a) if transpose_b else matmul(i[0], g, not transpose_a)
++        return [left, right]
++
+     return record(
+-        device.matmul(a._buffer, b._buffer),
++        device.matmul(a._buffer, b._buffer, transpose_a, transpose_b),
+         [a, b],
+-        lambda i, y, g, *_: [matmul(g, transpose(i[1])), matmul(transpose(i[0]), g)],
++        rule,
++        saved=tuple(j for j, need in ((1, a.requires_grad), (0, b.requires_grad)) if need),
+     )
+ 
+ 
+@@ -157,12 +215,13 @@
+ 
+ def reshape(x: Tensor, shape: Sequence[int]) -> Tensor:
+     wanted = tuple(operator.index(n) for n in shape)
+-    value = device.view(device.copy(x._buffer), wanted)
++    value = x._share()
++    value._shape = device.view(x._buffer, wanted).shape
+     return record(value, [x], lambda i, y, g, *_: [reshape(g, i[0].shape)])
+ 
+ 
+ def clone(x: Tensor) -> Tensor:
+-    return record(device.copy(x._buffer), [x], lambda i, y, g, *_: [g])
++    return record(x, [x], lambda i, y, g, *_: [g])
+ 
+ 
+ def _axes(axis: int | Sequence[int] | None, ndim: int) -> set[int]:
+@@ -178,7 +237,8 @@
+ def total(x: Tensor, axis: int | Sequence[int] | None = None, keepdims: bool = False) -> Tensor:
+     """``x.sum(axis, keepdims)``."""
+     axes = _axes(axis, len(x.shape))
+-    result = unbroadcast(x, tuple(1 if i in axes else n for i, n in enumerate(x.shape)))
++    shape = tuple(1 if i in axes else n for i, n in enumerate(x.shape))
++    result = clone(x) if shape == x.shape else unbroadcast(x, shape)
+     if keepdims:
+         return result
+     return reshape(result, [n for i, n in enumerate(x.shape) if i not in axes])
+@@ -207,9 +267,12 @@
+         raise TypeError("a 0-d tensor has no rows")
+     length = range(x.shape[0])
+     chosen = [length[operator.index(row)] for row in rows]
+-    return record(
++    result = record(
+         device.take_rows(x._buffer, chosen), [x], lambda i, y, g, *_: [scatter(g, chosen, i[0].shape)]
+     )
++    if result._meta.node is not None:
++        result._meta.node.rows = chosen
++    return result
+ 
+ 
+ def scatter(block: Tensor, rows: Sequence[int], shape: Shape) -> Tensor:
+@@ -224,8 +287,8 @@
+ ) -> Sequence[Tensor | None]:
+     parts = []
+     start = 0
+-    for x in inputs:
+-        parts.append(getitem(g, slice(start, start + x.shape[0])))
++    for x, need in zip(inputs, needed, strict=True):
++        parts.append(getitem(g, slice(start, start + x.shape[0])) if need else None)
+         start += x.shape[0]
+     return parts
+ 
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/optim.py /app/tapegrad/optim.py
+--- /tmp/.app_before/tapegrad/optim.py	2026-12-29 08:07:55.581976003 +0000
++++ /app/tapegrad/optim.py	2026-12-29 08:22:55.584552002 +0000
+@@ -6,7 +6,7 @@
+ from collections.abc import Iterable
+ from typing import Any
+ 
+-from tapegrad import device, ops
++from tapegrad import device
+ from tapegrad.graph import no_grad
+ from tapegrad.tensor import Tensor
+ 
+@@ -31,11 +31,17 @@
+     def step(self) -> None:
+         with no_grad():
+             for p, state in zip(self.params, self._states, strict=True):
+-                if p.grad is not None:
+-                    p.assign_(p - self.lr * self._direction(p, p.grad + self.weight_decay * p, state))
++                gradient = p._meta.grad
++                if gradient is not None:
++                    if self.weight_decay:
++                        d = device.scale(p._buffer, self.weight_decay)
++                        device.add_scaled(d, gradient._buffer)
++                    else:
++                        d = gradient._buffer
++                    self._update(p, d, state)
++                    del d
+ 
+-    def _direction(self, p: Tensor, d: Tensor, state: _State) -> Tensor:
+-        """Update the state of ``p``; returns what is to be subtracted, before scaling with ``lr``."""
++    def _update(self, p: Tensor, d: device.Buffer, state: _State) -> None:
+         raise NotImplementedError
+ 
+     def state_dict(self) -> dict[str, Any]:
+@@ -66,12 +72,24 @@
+         self.momentum = momentum
+         self.nesterov = nesterov
+ 
+-    def _direction(self, p: Tensor, d: Tensor, state: _State) -> Tensor:
++    def _update(self, p: Tensor, d: device.Buffer, state: _State) -> None:
+         if not self.momentum:
+-            return d
+-        v: Tensor = self.momentum * state["v"] + d if "v" in state else d.detach()
+-        state["v"] = v
+-        return d + self.momentum * v if self.nesterov else v
++            device.add_scaled(p._writable(), d, -self.lr)
++            return
++        if "v" not in state:
++            state["v"] = Tensor._wrap(device.copy(d))
++        else:
++            v: Tensor = state["v"]
++            buffer = v._writable()
++            device.scale(buffer, self.momentum, out=buffer)
++            device.add_scaled(buffer, d)
++        velocity: Tensor = state["v"]
++        parameter = p._writable()
++        if self.nesterov:
++            device.add_scaled(parameter, d, -self.lr)
++            device.add_scaled(parameter, velocity._buffer, -self.lr * self.momentum)
++        else:
++            device.add_scaled(parameter, velocity._buffer, -self.lr)
+ 
+ 
+ class Adam(_Optimizer):
+@@ -87,29 +105,44 @@
+         self.betas = betas
+         self.eps = eps
+ 
+-    def _direction(self, p: Tensor, d: Tensor, state: _State) -> Tensor:
++    def _update(self, p: Tensor, d: device.Buffer, state: _State) -> None:
+         b1, b2 = self.betas
+         if not state:
+-            state.update(t=0, m=ops.zeros(p.shape), v=ops.zeros(p.shape))
++            state.update(
++                t=0, m=Tensor._wrap(device.full(p.shape, 0.0)), v=Tensor._wrap(device.full(p.shape, 0.0))
++            )
+         state["t"] += 1
+-        state["m"] = b1 * state["m"] + (1 - b1) * d
+-        state["v"] = b2 * state["v"] + (1 - b2) * d * d
+-        m: Tensor = state["m"] / (1 - b1 ** state["t"])
+-        v: Tensor = state["v"] / (1 - b2 ** state["t"])
+-        return m / (v.sqrt() + self.eps)
++        m: Tensor = state["m"]
++        v: Tensor = state["v"]
++        mb, vb = m._writable(), v._writable()
++        device.scale(mb, b1, out=mb)
++        device.add_scaled(mb, d, 1 - b1)
++        device.scale(vb, b2, out=vb)
++        scratch = device.unary("square", d)
++        device.add_scaled(vb, scratch, 1 - b2)
++        device.binary("div", vb, 1 - b2 ** state["t"], out=scratch)
++        device.unary("sqrt", scratch, out=scratch)
++        device.binary("add", scratch, self.eps, out=scratch)
++        direction = device.binary("div", mb, 1 - b1 ** state["t"], out=d if self.weight_decay else None)
++        device.binary("div", direction, scratch, out=direction)
++        device.add_scaled(p._writable(), direction, -self.lr)
+ 
+ 
+ def clip_grad_norm_(params: Iterable[Tensor], max_norm: float) -> float:
+     """Scale all grads so that their joint norm is at most ``max_norm``; returns the norm before."""
+-    chosen = [p for p in dict.fromkeys(params) if p.grad is not None]
++    chosen = [p for p in dict.fromkeys(params) if p._meta.grad is not None]
+     squares = 0.0
+     for p in chosen:
+-        assert p.grad is not None
+-        squares += device.dot(p.grad._buffer, p.grad._buffer)
++        gradient = p._meta.grad
++        assert gradient is not None
++        squares += device.dot(gradient._buffer, gradient._buffer)
+     norm = math.sqrt(squares)
+     if norm > max_norm:
+         with no_grad():
+             for p in chosen:
+-                assert p.grad is not None
+-                p.grad = p.grad * (max_norm / norm)
++                gradient = p._meta.grad
++                assert gradient is not None
++                buffer = gradient._writable()
++                device.scale(buffer, max_norm / norm, out=buffer)
++                p._meta.grad = gradient.detach()
+     return norm
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tapegrad/tensor.py /app/tapegrad/tensor.py
+--- /tmp/.app_before/tapegrad/tensor.py	2026-12-29 08:07:55.581976003 +0000
++++ /app/tapegrad/tensor.py	2026-12-29 08:24:12.474304010 +0000
+@@ -2,48 +2,113 @@
+ 
+ from __future__ import annotations
+ 
++import math
+ from collections.abc import Sequence
+ from typing import Any
+ 
+ from tapegrad import device
+-from tapegrad.graph import GradError, Hook, HookHandle, Meta, next_serial
++from tapegrad.graph import GradError, Hook, HookHandle, Meta, collect_grad_cycle, next_serial
++
++
++class _Value:
++    __slots__ = ("buffer", "owners")
++
++    def __init__(self, buffer: device.Buffer | float) -> None:
++        self.buffer = buffer
++        self.owners = 0
+ 
+ 
+ class Tensor:
+     """An array of 64-bit floats that can take part in automatic differentiation."""
+ 
+-    __slots__ = ("_buffer", "_meta")
++    __slots__ = ("_meta", "_shape", "_value")
+ 
+     # Makes numpy scalars leave ``scalar * tensor`` to the tensor instead of iterating over its rows.
+     __array_ufunc__ = None
+ 
+-    _buffer: device.Buffer
++    _value: _Value | None
++    _shape: tuple[int, ...]
+     _meta: Meta
+ 
+     def __init__(self, data: Any, requires_grad: bool = False) -> None:
+         if isinstance(data, Tensor):
+             raise TypeError("data must be a number or nested lists of numbers")
+-        self._buffer = device.array(data)
++        buffer = device.array(data)
++        self._value = _Value(buffer)
++        self._value.owners += 1
++        self._shape = buffer.shape
+         self._meta = Meta(bool(requires_grad))
++        self._meta.refs += 1
+ 
+     @classmethod
+     def _wrap(cls, buffer: device.Buffer, meta: Meta | None = None) -> Tensor:
+         tensor = object.__new__(cls)
+-        tensor._buffer = buffer
++        tensor._value = _Value(buffer)
++        tensor._value.owners += 1
++        tensor._shape = buffer.shape
++        tensor._meta = Meta() if meta is None else meta
++        tensor._meta.refs += 1
++        return tensor
++
++    def __del__(self) -> None:
++        if not hasattr(self, "_meta"):
++            return
++        self._meta.refs -= 1
++        if not self._meta.refs:
++            self._meta.grad = None
++        collect_grad_cycle(self._meta)
++        if self._value is not None:
++            self._value.owners -= 1
++
++    @property
++    def _buffer(self) -> device.Buffer:
++        assert self._value is not None
++        buffer = self._value.buffer
++        return device.full((), buffer) if isinstance(buffer, float) else device.view(buffer, self._shape)
++
++    @property
++    def _data(self) -> device.Buffer | float:
++        assert self._value is not None
++        return self._value.buffer if isinstance(self._value.buffer, float) else self._buffer
++
++    @classmethod
++    def _literal(cls, number: float) -> Tensor:
++        tensor = object.__new__(cls)
++        tensor._value = _Value(float(number))
++        tensor._value.owners = 1
++        tensor._shape = ()
++        tensor._meta = Meta()
++        tensor._meta.refs += 1
++        return tensor
++
++    def _share(self, meta: Meta | None = None, value: bool = True) -> Tensor:
++        tensor = object.__new__(Tensor)
++        tensor._value = self._value if value else None
++        if tensor._value is not None:
++            tensor._value.owners += 1
++        tensor._shape = self.shape
+         tensor._meta = Meta() if meta is None else meta
++        tensor._meta.refs += 1
+         return tensor
+ 
+     def _copy(self) -> Tensor:
+-        """The same tensor with a copy of its value, which does not follow in-place changes."""
+-        return Tensor._wrap(device.copy(self._buffer), self._meta)
++        return self._share(self._meta)
++
++    def _writable(self) -> device.Buffer:
++        assert self._value is not None
++        if self._value.owners > 1:
++            self._value.owners -= 1
++            self._value = _Value(device.copy(self._buffer))
++            self._value.owners = 1
++        return self._buffer
+ 
+     @property
+     def shape(self) -> tuple[int, ...]:
+-        return self._buffer.shape
++        return self._shape
+ 
+     @property
+     def size(self) -> int:
+-        return self._buffer.size
++        return math.prod(self.shape)
+ 
+     @property
+     def requires_grad(self) -> bool:
+@@ -111,7 +176,7 @@
+         self._meta.retain = True
+ 
+     def detach(self) -> Tensor:
+-        return Tensor._wrap(device.copy(self._buffer))
++        return self._share()
+ 
+     # -- ops -----------------------------------------------------------------------------------
+ 
+@@ -205,26 +270,31 @@
+ 
+     def assign_(self, other: Tensor) -> Tensor:
+         self._check_in_place(other)
+-        device.unary("copy", other._buffer, out=self._buffer)
++        assert other._value is not None
++        other._value.owners += 1
++        assert self._value is not None
++        self._value.owners -= 1
++        self._value = other._value
+         return self
+ 
+     def add_(self, other: Tensor, alpha: float = 1.0) -> Tensor:
+         self._check_in_place(other)
+-        device.add_scaled(self._buffer, other._buffer, alpha)
++        device.add_scaled(self._writable(), other._buffer, alpha)
+         return self
+ 
+     def mul_(self, other: Tensor | float) -> Tensor:
+         if ops.is_number(other):
+             self._check_in_place()
+-            device.scale(self._buffer, other, out=self._buffer)
++            device.scale(self._buffer, other, out=self._writable())
+         else:
++            assert isinstance(other, Tensor)
+             self._check_in_place(other)
+-            device.binary("mul", self._buffer, other._buffer, out=self._buffer)
++            device.binary("mul", self._buffer, other._buffer, out=self._writable())
+         return self
+ 
+     def fill_(self, number: float) -> Tensor:
+         self._check_in_place()
+-        device.fill(self._buffer, number)
++        device.fill(self._writable(), number)
+         return self
+ 
+     def zero_(self) -> Tensor:
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_cost_execution.py /app/tests/test_cost_execution.py
+--- /tmp/.app_before/tests/test_cost_execution.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_cost_execution.py	2026-12-29 08:27:42.289402010 +0000
+@@ -0,0 +1,170 @@
++"""Traversal, sparse accumulation, and bounded optimizer scratch storage."""
++
++import gc
++from collections.abc import Callable
++
++import pytest
++
++from tapegrad import SGD, Adam, GradError, Tensor, clip_grad_norm_, device, grad
++
++
++def test_shared_graph_passes_each_op_once_with_complete_ordered_hooks() -> None:
++    width, layers = 128, 14
++    x = Tensor([1.0] * width, requires_grad=True)
++    y = x
++    seen: list[tuple[int, float]] = []
++
++    def hook_for(layer: int) -> Callable[[Tensor], None]:
++        def hook(g: Tensor) -> None:
++            seen.append((layer, g.tolist()[0]))
++
++        return hook
++
++    for layer in range(layers):
++        y = y + y
++        y.register_hook(hook_for(layer))
++    result = y.sum(axis=0, keepdims=True)
++    # Every add has size 3w; the reduction has size w+1. Reached cells add (layers+1)w+1.
++    a = 4 * layers * width + 2 * width + 2
++    device.meter.reset()
++    result.backward()
++    # Hooks above read layers*w cells, which are excluded from framework work.
++    assert device.meter.work - layers * width <= 8 * a + 64
++    assert device.meter.allocated <= 4 * a + 64
++    assert [i for i, _ in seen] == list(reversed(range(layers)))
++    assert [v for _, v in seen] == [float(2 ** (layers - i - 1)) for i in reversed(range(layers))]
++    assert x.grad is not None and x.grad.tolist() == [float(2**layers)] * width
++
++
++def test_row_gradients_accumulate_without_full_sized_temporaries() -> None:
++    steps, width = 512, 2
++    x = Tensor([[1.0] * width] * steps, requires_grad=True)
++    loss = x[0].sum()
++    for i in range(1, steps):
++        loss = loss + x[i].sum()
++    # A generous upper bound on the exact sizes and reached tensors, including shape ops.
++    a = 10 * steps * (width + 1) + x.size
++    device.meter.reset()
++    loss.backward()
++    assert device.meter.work <= 8 * a + 64
++    assert device.meter.allocated <= 4 * a + 64
++    assert x.grad is not None and x.grad.tolist() == [[1.0] * width] * steps
++
++
++def test_repeated_rows_and_pruned_inputs() -> None:
++    before = device.meter.live
++    width = 128
++    x = Tensor([[1.0] * width, [3.0] * width], requires_grad=True)
++    other = Tensor([5.0] * width, requires_grad=True)
++    y = x.take([1, -1, 0])
++    seen: list[object] = []
++    other.register_hook(lambda g: seen.append(g.tolist()))
++    (dx,) = grad((y * other).sum(), x)
++    assert dx is not None and dx.tolist() == [[5.0] * width, [10.0] * width]
++    assert device.meter.live <= before + 8 * width + 64
++    assert seen == []
++    assert other.grad is None
++
++
++def test_long_chains_can_run_and_drop_without_recursion() -> None:
++    gc.collect()
++    enabled = gc.isenabled()
++    gc.disable()
++    try:
++        before = device.meter.live
++        x = Tensor([1.0, 2.0], requires_grad=True)
++        y = x
++        for _ in range(6000):
++            y = y + 1.0
++        y.sum().backward()
++        assert x.grad is not None and x.grad.tolist() == [1.0, 1.0]
++        del x, y
++        assert device.meter.live <= before + 64
++        x = Tensor([1.0, 2.0], requires_grad=True)
++        y = x
++        for _ in range(6000):
++            y = y * 1.0
++        del x, y
++        assert device.meter.live <= before + 64
++    finally:
++        if enabled:
++            gc.enable()
++
++
++def test_consumed_graph_preflight_still_remembers_paths() -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    a = x + 1
++    y = (a + 2) * 3
++    seed = Tensor([1.0] * 256)
++    y.backward(seed)
++    assert device.meter.live <= before + 5 * 256 + 64
++    seen: list[object] = []
++    handle = y.register_hook(lambda g: seen.append(g.tolist()))
++    with pytest.raises(GradError):
++        grad(y, x, seed)
++    assert seen == []
++    (dy,) = grad(y, y, seed)
++    assert dy is not None and dy.tolist() == [1.0] * 256
++    assert len(seen) == 1
++    handle.remove()
++
++
++@pytest.mark.parametrize("kind", ["sgd", "momentum", "nesterov", "adam"])
++def test_optimizer_step_has_bounded_work_and_scratch(kind: str) -> None:
++    params = [Tensor([2.0] * 512, requires_grad=True) for _ in range(5)]
++    for p in params:
++        p.grad = Tensor([1.0] * 512)
++    optimizer = (
++        Adam(params, weight_decay=0.1)
++        if kind == "adam"
++        else SGD(
++            params,
++            lr=0.01,
++            momentum=0.5 if kind != "sgd" else 0.0,
++            nesterov=kind == "nesterov",
++            weight_decay=0.1,
++        )
++    )
++    optimizer.step()
++    before = device.meter.live
++    device.meter.reset()
++    optimizer.step()
++    assert device.meter.work <= 16 * 512 * len(params) + 64
++    assert device.meter.peak <= before + 2 * 512 + 64
++    assert device.meter.live <= before + 64
++    for p in params:
++        assert p.grad is not None and p.grad.tolist() == [1.0] * 512
++
++
++def test_existing_grad_accumulation_and_clipping_reuse_storage() -> None:
++    x = Tensor([1.0] * 512, requires_grad=True)
++    x.grad = Tensor([2.0] * 512)
++    seed = Tensor([1.0] * 512)
++    x.register_hook(lambda g: device.meter.reset())
++    x.backward(seed)
++    assert device.meter.allocated == 0
++    device.meter.reset()
++    norm = clip_grad_norm_([x, x], 1.0)
++    assert norm == pytest.approx(3.0 * 512**0.5)
++    assert device.meter.allocated <= 64
++    assert device.meter.work <= 4 * 512 + 64
++    assert x.grad is not None and x.grad.tolist() == pytest.approx([1.0 / 512**0.5] * 512)
++
++
++def test_consumed_path_through_a_released_intermediate_is_preflighted() -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    a = x.exp()
++    y = a + 1
++    seed = Tensor([1.0] * 256)
++    (da,) = grad(y, a, seed)
++    del a
++    assert device.meter.live <= before + 4 * 256 + 64
++    seen: list[object] = []
++    y.register_hook(lambda g: seen.append(g.tolist()))
++    with pytest.raises(GradError):
++        grad(y, x, seed)
++    assert seen == []
++    assert x.grad is None
++    assert da is not None and da.tolist() == [1.0] * 256
+diff -ruN -x target -x __pycache__ /tmp/.app_before/tests/test_cost_storage.py /app/tests/test_cost_storage.py
+--- /tmp/.app_before/tests/test_cost_storage.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/tests/test_cost_storage.py	2026-12-29 08:26:51.620414000 +0000
+@@ -0,0 +1,249 @@
++"""Public value ownership and immediate-release regressions."""
++
++import gc
++from collections.abc import Iterator
++
++import pytest
++
++from tapegrad import SGD, Adam, GradError, Tensor, checkpoint, device, grad, no_grad
++
++
++@pytest.fixture(autouse=True)
++def reference_counting() -> Iterator[None]:
++    gc.collect()
++    enabled = gc.isenabled()
++    gc.disable()
++    yield
++    if enabled:
++        gc.enable()
++    gc.collect()
++
++
++def test_views_grad_seeds_and_assignment_are_free_and_independent() -> None:
++    x = Tensor([2.0] * 256, requires_grad=True)
++    g = Tensor([3.0] * 256)
++    target = Tensor([0.0] * 256)
++    device.meter.reset()
++    detached = x.detach()
++    cloned = x.clone()
++    reshaped = x.reshape(16, 16)
++    target.assign_(x)
++    x.grad = g
++    snapshot = x.grad
++    assert snapshot is not None
++    assert device.meter.work == device.meter.allocated == 0
++    x.fill_(7.0)
++    g.zero_()
++    snapshot.fill_(9.0)
++    assert detached.tolist() == cloned.tolist() == target.tolist() == [2.0] * 256
++    assert reshaped.tolist() == [[2.0] * 16] * 16
++    assert x.grad is not None and x.grad.tolist() == [3.0] * 256
++    seed = Tensor([4.0] * 256)
++    device.meter.reset()
++    (result,) = grad(x, x, seed)
++    assert result is not None
++    assert device.meter.work <= 8 * x.size + 64
++    assert device.meter.allocated <= 4 * x.size + 64
++    seed.zero_()
++    assert result.tolist() == [4.0] * 256
++
++
++def test_copy_on_write_counts_only_current_holders() -> None:
++    x = Tensor([2.0] * 256)
++    alias = x.detach()
++    device.meter.reset()
++    x.add_(x)
++    assert device.meter.allocated == x.size
++    assert alias.tolist() == [2.0] * 256
++    del alias
++    alias = x.reshape(16, 16)
++    del alias
++    device.meter.reset()
++    x.mul_(2.0)
++    x.fill_(5.0)
++    assert device.meter.allocated == 0
++    other = Tensor([1.0] * 256)
++    device.meter.reset()
++    x.assign_(other)
++    assert device.meter.work == device.meter.allocated == 0
++    del other
++    x.zero_()
++    assert device.meter.allocated == 0
++
++
++@pytest.mark.parametrize(
++    ("op", "held"),
++    [("add", 1), ("mul", 2), ("div", 2), ("exp", 1), ("log", 2), ("tanh", 1), ("relu", 1)],
++)
++def test_ops_hold_only_the_values_in_the_table(op: str, held: int) -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    if op == "add":
++        y = x + x
++    elif op == "mul":
++        y = x * x
++    elif op == "div":
++        y = x / x
++    else:
++        y = getattr(x, op)()
++    del x
++    assert device.meter.live <= before + held * 256 + 64
++    del y
++    assert device.meter.live <= before + 64
++
++
++@pytest.mark.parametrize("op", ["mul", "div", "exp", "log", "tanh", "relu", "matmul"])
++def test_forward_allocates_only_result(op: str) -> None:
++    x = Tensor([[2.0] * 16] * 16, requires_grad=True)
++    device.meter.reset()
++    if op == "mul":
++        y = x * x
++    elif op == "div":
++        y = x / x
++    elif op == "matmul":
++        y = x.matmul(x, transpose_a=True, transpose_b=True)
++    else:
++        y = getattr(x, op)()
++    assert device.meter.allocated <= y.size + 8
++
++
++def test_consumption_releases_saved_values_before_next_hook() -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    x.grad = Tensor([9.0] * 256)
++    constant = Tensor([3.0] * 256)
++    y = x * constant
++    z = y + 0.0
++    seed = Tensor([1.0] * 256)
++    seen: list[int] = []
++    x.register_hook(lambda g: seen.append(device.meter.live))
++    del x, y, constant
++    z.backward(seed)
++    assert len(seen) == 1
++    # z, seed, and the complete pending gradient are the only cell values.
++    assert seen[0] <= before + 3 * 256 + 64
++    assert device.meter.live <= before + 2 * 256 + 64
++
++
++def test_hook_replacement_drops_old_gradient_immediately() -> None:
++    x = Tensor([2.0] * 256, requires_grad=True)
++    y = x.sum()
++    replacement = Tensor([5.0] * 256)
++    x.register_hook(lambda g: replacement)
++    seen: list[int] = []
++    x.register_hook(lambda g: seen.append(device.meter.live))
++    before = device.meter.live
++    y.backward()
++    assert seen[0] <= before + 64
++    replacement.zero_()
++    assert x.grad is not None and x.grad.tolist() == [5.0] * 256
++
++
++@pytest.mark.parametrize("retain", [False, True])
++def test_hook_failure_is_atomic_and_releases_or_preserves_graph(retain: bool) -> None:
++    baseline = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    x.grad = Tensor([7.0] * 256)
++    constant = Tensor([3.0] * 256)
++    y = x * constant
++    del constant
++    handle = y.register_hook(lambda g: Tensor(0.0))
++    with pytest.raises(ValueError):
++        y.backward(Tensor([1.0] * 256), retain_graph=retain)
++    assert x.grad is not None and x.grad.tolist() == [7.0] * 256
++    handle.remove()
++    if retain:
++        y.backward(Tensor([1.0] * 256))
++        assert x.grad is not None and x.grad.tolist() == [10.0] * 256
++    else:
++        before = device.meter.live
++        with pytest.raises(GradError):
++            y.backward(Tensor([1.0] * 256))
++        assert device.meter.live <= before + 64
++    assert device.meter.live <= baseline + 3 * 256 + 64
++
++
++def test_differentiable_stored_gradients_do_not_need_cyclic_gc() -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    y = (x * x * x).sum()
++    y.backward(create_graph=True)
++    first = x.grad
++    assert first is not None
++    del x, y
++    second = grad(first.sum(), first)[0]
++    assert second is not None and second.tolist() == [1.0] * 256
++    del first, second
++    assert device.meter.live <= before + 64
++
++
++@pytest.mark.parametrize("kind", [SGD, Adam])
++def test_optimizer_state_snapshots_share_then_separate(kind: type[SGD] | type[Adam]) -> None:
++    p = Tensor([2.0] * 256, requires_grad=True)
++    p.grad = Tensor([1.0] * 256)
++    optimizer = SGD([p], 0.1, momentum=0.5) if kind is SGD else Adam([p])
++    optimizer.step()
++    device.meter.reset()
++    snapshot = optimizer.state_dict()
++    optimizer.load_state_dict(snapshot)
++    optimizer.zero_grad()
++    assert device.meter.work == device.meter.allocated == 0
++    old = snapshot["state"][0]["v"].tolist()
++    p.grad = Tensor([3.0] * 256)
++    optimizer.step()
++    assert snapshot["state"][0]["v"].tolist() == old
++
++
++def test_checkpoint_first_pass_saves_no_inner_values() -> None:
++    x = Tensor([0.1] * 256, requires_grad=True)
++    before = device.meter.live
++    observed: list[int] = []
++
++    def block(t: Tensor) -> Tensor:
++        h = t
++        for _ in range(30):
++            h = h.tanh()
++        observed.append(device.meter.live)
++        return h
++
++    y = checkpoint(block, x)
++    assert observed[0] <= before + 256 + 64
++    assert device.meter.live <= before + 256 + 64
++    with no_grad():
++        x.fill_(0.2)
++    y.sum().backward()
++    assert len(observed) == 2
++
++
++@pytest.mark.parametrize("op", ["mul", "div", "matmul"])
++@pytest.mark.parametrize("left_requires", [False, True])
++def test_only_the_required_derivative_saves_an_input(op: str, left_requires: bool) -> None:
++    before = device.meter.live
++    a = Tensor([[2.0] * 16] * 16, requires_grad=left_requires)
++    b = Tensor([[3.0] * 16] * 16, requires_grad=not left_requires)
++    if op == "matmul":
++        y = a @ b
++    elif op == "div":
++        y = a / b
++    else:
++        y = a * b
++    del a, b
++    # Exactly one input value and the result, including denominator-only division.
++    assert device.meter.live <= before + 2 * 256 + 64
++    del y
++    assert device.meter.live <= before + 64
++
++
++def test_saved_old_value_is_released_on_consumption() -> None:
++    before = device.meter.live
++    x = Tensor([2.0] * 256, requires_grad=True)
++    y = x * x
++    device.meter.reset()
++    x.fill_(3.0)
++    assert device.meter.allocated == 256
++    y.backward(Tensor([1.0] * 256))
++    assert x.grad is not None and x.grad.tolist() == [4.0] * 256
++    assert device.meter.live <= before + 3 * 256 + 64
++    device.meter.reset()
++    x.zero_()
++    assert device.meter.allocated == 0

@@ -1,0 +1,125 @@
+reward: 0.5594
+code_quality: 12.5
+test_quality: 18.44
+scope: 12.5
+style: 12.5
+blocked: 0
+resolved: 0
+
+blocking:
+  - none
+
+hidden tests:
+  passed test_01_shared_subgraphs
+  failed test_02_only_used_ops
+  passed test_03_handling_order_and_hooks
+  failed test_04_consume_and_failure
+  failed test_05_values_are_independent
+  failed test_06_in_place_storage
+  failed test_07_what_ops_save
+  passed test_08_release_during_call
+  passed test_09_rows_and_slices
+  failed test_10_higher_order
+  passed test_11_checkpoint
+  passed test_12_optimizers
+  passed test_13_depth_and_width
+  failed test_14_random_programs
+
+test_quality:
+{
+  "files": [
+    "tests/test_contract_cost.py",
+    "tests/test_contract_values.py"
+  ],
+  "mutants_total": 16,
+  "valid_cases": 66,
+  "invalid_cases": 0,
+  "fails_on_original": true,
+  "mutants_killed": {
+    "accumulates_into_shared_value": true,
+    "adam_counts_skipped_steps": true,
+    "added_grad_loses_history": true,
+    "always_copies_before_writing": true,
+    "both_factors_saved": false,
+    "checkpoint_runs_past_captured": false,
+    "clip_scales_other_holders": false,
+    "consumed_op_noticed_late": true,
+    "failed_call_releases_nothing": true,
+    "fill_ignores_other_holders": true,
+    "first_checkpoint_call_saves": true,
+    "grad_walks_everything": false,
+    "gradients_for_unreached_inputs": false,
+    "hook_gets_the_gradient_itself": true,
+    "released_at_the_end": false,
+    "rows_made_dense": false
+  }
+}
+
+scope:
+{
+  "outside_scope": [],
+  "api_changes": [],
+  "changed_lines": 614,
+  "before_scaling": 25.0
+}
+
+style:
+{
+  "ruff_check": "clean",
+  "ruff_format": "clean",
+  "mypy": "clean",
+  "new_suppressions": 0,
+  "before_scaling": 25.0
+}
+
+failures:
+--- test_02_only_used_ops
+Failed: 1 of 12 cases:
+case_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64
+1 of 12 cases:
+case_one_sided_matmul [3.2, 9.1: only the reached side of a matmul gets a contribution.]: AssertionError: allocated 2181 > 4*442+64
+--- test_04_consume_and_failure
+Failed: 1 of 11 cases:
+case_second_backward [3.7: a consumed op makes the call fail before anything happens.]: AssertionError: GradError expected
+1 of 11 cases:
+case_second_backward [3.7: a consumed op makes the call fail before anything happens.]: AssertionError: GradError expected
+--- test_05_values_are_independent
+Failed: 2 of 13 cases:
+case_clone_independent [1.1, 7.1: clone does no work, recorded or not.]: AssertionError: allocated 600, work 600
+case_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300
+2 of 13 cases:
+case_clone_independent [1.1, 7.1: clone does no work, recorded or not.]: AssertionError: allocated 600, work 600
+case_assign [1.1, 1.2, 7.1: assign_ shares for free, returns the tensor, later changes stay local.]: AssertionError: allocated 0, work 300
+--- test_06_in_place_storage
+Failed: 1 of 11 cases:
+case_held_by_reshape_and_clone [7.1, 7.2: reshape and clone hold the same value, so a change on either side copies once.]: AssertionError: held elsewhere: allocated 0, live 0
+1 of 11 cases:
+case_held_by_reshape_and_clone [7.1, 7.2: reshape and clone hold the same value, so a change on either side copies once.]: AssertionError: held elsewhere: allocated 0, live 0
+--- test_07_what_ops_save
+Failed: 3 of 10 cases:
+case_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 800 for 200 cells
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+case_saves_nothing_rows [7.3, 7.5: indexing, slicing, take and concat save nothing; row lists are not cells.]: AssertionError: live 2400 > 1200 + 64
+3 of 10 cases:
+case_saves_matmul [7.3: matmul saves the other factor, for each side that needs a gradient.]: AssertionError: op allocated 800 for 200 cells
+case_saves_nothing_shapes [7.3, 7.1: sum, mean, reshape, clone and T save nothing.]: AssertionError: op allocated 41 for 20 cells
+case_saves_nothing_rows [7.3, 7.5: indexing, slicing, take and concat save nothing; row lists are not cells.]: AssertionError: live 2400 > 1200 + 64
+--- test_10_higher_order
+Failed: 1 of 13 cases:
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1200 > 0 + 64
+1 of 13 cases:
+case_history_in_grad_is_freed [7.4, 7.5: an x.grad with history does not keep a graph alive once everything is dropped.]: AssertionError: live 1200 > 0 + 64
+--- test_14_random_programs
+Failed: 8 of 8 cases:
+case_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 21 > 9
+case_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 13 ['op', 't10', 'clone', ['t5'], {}]: 8/7.1: clone allocated 320 > 0
+case_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace']: instruction 13 ['op', 't13', 'matmul', ['t12', 't4'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 40 > 28
+case_random_checkpoints [6, 7.6: checkpoints.]: AssertionError: seed 4000, length 40, features ['ckpt', 'hooks']: instruction 7 ['op', 't8', 'matmul', ['t6', 't1'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 41 > 9
+case_random_higher_order [3.9: second order.]: AssertionError: seed 5000, length 35, features ['ckpt', 'second']: instruction 11 ['op', 't8', 'clone', ['t7'], {}]: 8/7.1: clone allocated 400 > 0
+case_random_optimizers [4, 10: optimizers, clip and state dicts.]: AssertionError: seed 6001, length 40, features ['inplace', 'optim']: instruction 30 ['op', 't22', 'matmul', ['t17', 't17'], {'ta': True, 'tb': False}]: 8/7.1: matmul allocated 18 > 17
+case_random_everything_a [1-10: all of the contract on integer values.]: AssertionError: seed 7000, length 70, features ['ckpt', 'hooks', 'inplace', 'optim', 'second']: instruction 22 ['op', 't19', 'matmul', ['t5', 't13'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 440 > 28
+case_random_everything_b [1-10: all of the contract, with inexact ops.]: AssertionError: seed 8000, length 60, features ['ckpt', 'hooks', 'inexact', 'inplace', 'optim', 'second']: instruction 20 ['op', 't15', 'matmul', ['t8', 't8'], {'ta': True, 'tb': True}]: 8/7.1: matmul allocated 1200 > 408
+8 of 8 cases:
+case_random_graphs [1-3, 7-9: ops and calls only.]: AssertionError: seed 1000, length 40, features []: instruction 20 ['op', 't16', 'matmul', ['g11', 't3'], {'ta': False, 'tb': True}]: 8/7.1: matmul allocated 21 > 9
+case_random_in_place [1, 7.2: in-place changes and aliases.]: AssertionError: seed 2001, length 40, features ['inplace']: instruction 13 ['op', 't10', 'clone', ['t5'], {}]: 8/7.1: clone allocated 320 > 0
+case_random_hooks [3.5, 3.8: hooks, also failing ones.]: AssertionError: seed 3000, length 40, features ['hooks', 'inplace']: instruction

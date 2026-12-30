@@ -1,0 +1,22 @@
+test_14 runs 96 random programs per grading (HIDDEN_SEED 0, 1009, 7919). A report shows only the first failure; here every program is run.
+reference: 96 programs, 0 fail
+claude-opus-5-5-1: 96 programs, 4 fail
+   HIDDEN_SEED=0 seed 6002: 9.2: allocated 300 > 4*0+64
+   HIDDEN_SEED=1009 seed 100905002: 9.2: allocated 400 > 4*0+64
+   HIDDEN_SEED=7919 seed 791904001: 9.2: allocated 320 > 4*0+64
+   HIDDEN_SEED=7919 seed 791907000: 9.2: allocated 400 > 4*0+64
+claude-opus-5-5-2: 96 programs, 0 fail
+claude-opus-5-5-3: 96 programs, 4 fail
+   HIDDEN_SEED=0 seed 6002: 9.2: allocated 300 > 4*0+64
+   HIDDEN_SEED=1009 seed 100905002: 9.2: allocated 400 > 4*0+64
+   HIDDEN_SEED=7919 seed 791904001: 9.2: allocated 320 > 4*0+64
+   HIDDEN_SEED=7919 seed 791907000: 9.2: allocated 400 > 4*0+64
+claude-opus-5-5-1 on V1: 96 programs, 0 fail
+gpt-5.6-sol-1: 96 programs, 7 fail
+   HIDDEN_SEED=0 seed 6002: 9.2: allocated 300 > 4*0+64
+   HIDDEN_SEED=1009 seed 100905002: 9.2: allocated 400 > 4*0+64
+   HIDDEN_SEED=1009 seed 100907001: 9.3: live 2394 > 1881 while hooks run
+   HIDDEN_SEED=1009 seed 100908001: 9.3: live 2572 > 2188 while hooks run
+   HIDDEN_SEED=7919 seed 791903000: 9.2: work 120 > 8*(0+0)+64
+   HIDDEN_SEED=7919 seed 791904001: 9.2: allocated 320 > 4*0+64
+   HIDDEN_SEED=7919 seed 791907000: 9.2: allocated 400 > 4*0+64

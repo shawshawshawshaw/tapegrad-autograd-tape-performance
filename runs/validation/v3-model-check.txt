@@ -1,0 +1,6 @@
+reference: 3000 programs, 0 fail
+reference: 3000 programs, 0 fail
+reference: 3000 programs, 0 fail
+opusV1: 2500 programs, 0 fail
+opusV1: 2000 programs, 0 fail
+opus2: 3000 programs, 0 fail

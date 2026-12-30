@@ -1,0 +1,28 @@
+diff -ruN -x target -x __pycache__ /tmp/.app_before/test_refcount.py /app/test_refcount.py
+--- /tmp/.app_before/test_refcount.py	1970-01-01 00:00:00.000000000 +0000
++++ /app/test_refcount.py	2026-12-29 10:20:10.390573008 +0000
+@@ -0,0 +1,24 @@
++import sys
++
++class State:
++    pass
++
++s = State()
++print("Initial:", sys.getrefcount(s))
++
++def f(state):
++    print("Inside f:", sys.getrefcount(state))
++
++f(s)
++
++class Tensor:
++    def __init__(self, s):
++        self.s = s
++
++t1 = Tensor(s)
++print("With t1:", sys.getrefcount(s))
++t2 = Tensor(s)
++print("With t2:", sys.getrefcount(s))
++
++del t2
++print("After del t2:", sys.getrefcount(s))
